@@ -15,7 +15,7 @@ These repository documents are the current planning authority. The original EPT 
 
 ## Milestones
 
-Version labels are implementation milestones, not published tags or release dates. All stages below remain incomplete. Physical filter consolidation and F32/F64 filter APIs are complete, including bilinear first-order LPF/HPF/APF, second-order APF, band-edge design and custom coefficient/history operations. The remaining numerical families are planned.
+Version labels are implementation milestones, not published tags or release dates. All stages below remain incomplete. Physical filter consolidation and F32/F64 filter APIs are complete, including bilinear first-order LPF/HPF/APF, second-order APF, band-edge design and custom coefficient/history operations. Sensor correction, F64 conversion, explicit offset calibration, NTC resistance/temperature and 18-bit ADC value decoding are also implemented. Controllers, limits/utilities and full frames/angles remain planned.
 
 | Milestone | Required scope | Exit condition |
 | --- | --- | --- |

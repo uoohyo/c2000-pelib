@@ -76,6 +76,8 @@ Provide `setSensorOffsetF32(state, offset)` and F64 to apply a finite raw offset
 
 `convertNtcF32(config, voltage, temperatureOut)` and F64 use a config with supply voltage, series resistance, nominal resistance, reference temperature in Celsius and positive beta in kelvin. For the audited divider orientation, compute resistance from measured voltage, then temperature. Reject zero/full-supply voltage, nonpositive resistance/beta, invalid absolute temperature and nonfinite results with unchanged output. The measurement LPF and ADC are composed externally.
 
+Expose divider resistance through `computeNtcResistanceF32/F64` as well as temperature conversion. The original NTC state exposes both quantities. Add `decodeAdc18Serial` for high/low 10-bit receive words with two trailing padding bits, preserving the audited module payload layout independently of acquisition.
+
 Add `decodeAdc18` to convert an explicit unsigned 18-bit word to a signed `int32_t`; reject upper bits rather than depending on compiler bit-field layout. Validate original module bit ordering in the portable serial-word decoder before feeding this operation; acquisition remains in the application.
 
 Checks: independent offset/gain/correction, negative/zero gain, filter bypass, initial calibration estimate, exact count/end/restart, invalid sample rollback, repeated application of offset, known NTC reference point and divider extremes, signed-code min/zero/max and sign extension, F64 integer-resolution preservation. Run the integration example after config changes.

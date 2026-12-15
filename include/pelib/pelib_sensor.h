@@ -147,6 +147,61 @@ CONTROL_STATUS resetSensorOffsetF32(f32SensorOffsetState* pstState);
 CONTROL_STATUS stepSensorOffsetF32(f32SensorOffsetState* pstState, float f32Input,
                                    f32SensorOffsetOutput* pstOutput);
 
+/*!
+ * @struct f32NtcConfig
+ * @brief Beta-model parameters for a series resistor above an NTC connected to ground.
+ */
+typedef struct
+{
+    float f32SupplyVoltage;        ///< Finite positive divider supply voltage.
+    float f32SeriesResistanceOhm;  ///< Finite positive series resistance in ohms.
+    float f32NominalResistanceOhm; ///< Finite positive NTC resistance at the reference temperature.
+    float f32ReferenceTemperatureC; ///< Finite reference temperature above absolute zero.
+    float f32BetaKelvin;            ///< Finite positive beta parameter in kelvin.
+} f32NtcConfig;
+
+/*!
+ * @fn computeNtcResistanceF32
+ * @brief Convert voltage across the grounded NTC to its resistance.
+ * @param[in] f32SupplyVoltage Finite positive divider supply voltage.
+ * @param[in] f32SeriesResistanceOhm Finite positive series resistance.
+ * @param[in] f32Voltage Finite voltage strictly between zero and supply.
+ * @param[out] pf32ResistanceOhm Positive resistance; separate storage, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS computeNtcResistanceF32(float f32SupplyVoltage, float f32SeriesResistanceOhm,
+                                       float f32Voltage, float* pf32ResistanceOhm);
+
+/*!
+ * @fn convertNtcF32
+ * @brief Convert divider voltage to beta-model temperature without acquisition or filtering.
+ * @param[in] pstConfig Finite physical divider and beta-model parameters.
+ * @param[in] f32Voltage Finite voltage strictly between zero and supply.
+ * @param[out] pf32TemperatureC Celsius temperature; separate storage, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR for invalid model results.
+ */
+CONTROL_STATUS convertNtcF32(const f32NtcConfig* pstConfig, float f32Voltage,
+                             float* pf32TemperatureC);
+
+/*!
+ * @fn decodeAdc18
+ * @brief Decode an unsigned 18-bit two's-complement payload without bit fields.
+ * @param[in] u32Word Payload in bits 17..0; upper bits must be zero.
+ * @param[out] pi32Code Signed code in [-131072,131071], preserved on failure.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS decodeAdc18(uint32_t u32Word, int32_t* pi32Code);
+
+/*!
+ * @fn decodeAdc18Serial
+ * @brief Decode high then low 10-bit receive words; ignore the two trailing padding bits.
+ * @param[in] u16FirstWord First received word, containing payload bits 17..8.
+ * @param[in] u16SecondWord Second received word, containing payload bits 7..0 and padding.
+ * @param[out] pi32Code Signed code, preserved on failure. Acquisition remains external.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL or word bits above bit 9.
+ */
+CONTROL_STATUS decodeAdc18Serial(uint16_t u16FirstWord, uint16_t u16SecondWord, int32_t* pi32Code);
+
 #if PELIB_ENABLE_F64
 
 /*!
@@ -281,6 +336,43 @@ CONTROL_STATUS resetSensorOffsetF64(f64SensorOffsetState* pstState);
  */
 CONTROL_STATUS stepSensorOffsetF64(f64SensorOffsetState* pstState, double f64Input,
                                    f64SensorOffsetOutput* pstOutput);
+
+/*!
+ * @struct f64NtcConfig
+ * @brief Beta-model parameters for a series resistor above an NTC connected to ground.
+ */
+typedef struct
+{
+    double f64SupplyVoltage;       ///< Finite positive divider supply voltage.
+    double f64SeriesResistanceOhm; ///< Finite positive series resistance in ohms.
+    double
+        f64NominalResistanceOhm; ///< Finite positive NTC resistance at the reference temperature.
+    double f64ReferenceTemperatureC; ///< Finite reference temperature above absolute zero.
+    double f64BetaKelvin;            ///< Finite positive beta parameter in kelvin.
+} f64NtcConfig;
+
+/*!
+ * @fn computeNtcResistanceF64
+ * @brief Convert voltage across the grounded NTC to its resistance.
+ * @param[in] f64SupplyVoltage Finite positive divider supply voltage.
+ * @param[in] f64SeriesResistanceOhm Finite positive series resistance.
+ * @param[in] f64Voltage Finite voltage strictly between zero and supply.
+ * @param[out] pf64ResistanceOhm Positive resistance; separate storage, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS computeNtcResistanceF64(double f64SupplyVoltage, double f64SeriesResistanceOhm,
+                                       double f64Voltage, double* pf64ResistanceOhm);
+
+/*!
+ * @fn convertNtcF64
+ * @brief Convert divider voltage to beta-model temperature without acquisition or filtering.
+ * @param[in] pstConfig Finite physical divider and beta-model parameters.
+ * @param[in] f64Voltage Finite voltage strictly between zero and supply.
+ * @param[out] pf64TemperatureC Celsius temperature; separate storage, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR for invalid model results.
+ */
+CONTROL_STATUS convertNtcF64(const f64NtcConfig* pstConfig, double f64Voltage,
+                             double* pf64TemperatureC);
 
 #endif // PELIB_ENABLE_F64
 

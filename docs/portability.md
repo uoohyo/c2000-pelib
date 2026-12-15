@@ -127,3 +127,13 @@ On the macOS Clang host, the complete filter API passes Debug and Release CTest 
 rejects F64 types/functions when disabled, and the disabled archive exports no F64 symbols.
 The pinned formatter and dependency scanner pass. These results cover host behavior;
 they do not qualify CCS, an MCU ABI, execution time or hardware I/O.
+
+## Sensor foundation verification
+
+The filter and sensor foundation passes 43/43 tests in Clang Debug, Release and
+AddressSanitizer/UndefinedBehaviorSanitizer builds, and 32/32 in the F64-disabled Release
+build. GCC 14.4.0 in the pinned Linux aarch64 container above passes 43/43 in both Debug
+and Release. Sensor tests cover both precisions, correction, explicit offset calibration,
+NTC resistance/temperature and every 18-bit ADC code through direct and serial decoding.
+The sensor configuration includes an explicit correction field; all repository callers
+initialize it. Physical acquisition, target compilation and MCU timing remain unverified.

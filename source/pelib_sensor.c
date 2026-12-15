@@ -6,6 +6,7 @@
  */
 
 // Standard library
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 
@@ -155,6 +156,134 @@ CONTROL_STATUS stepSensorOffsetF32(f32SensorOffsetState* pstState, float f32Inpu
     return CONTROL_OK;
 }
 
+static CONTROL_STATUS computeDividerResistance(double f64Supply, double f64Series,
+                                               double f64Voltage, double* pf64Resistance)
+{
+    if (!isfinite(f64Supply) || !isfinite(f64Series) || !isfinite(f64Voltage) || f64Supply <= 0.0 ||
+        f64Series <= 0.0 || f64Voltage <= 0.0 || f64Voltage >= f64Supply)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    // Scale the product and quotient so representable resistance does not require an overflowing
+    // product.
+    int    iSeriesExponent;
+    int    iVoltageExponent;
+    int    iDropExponent;
+    double f64SeriesMantissa = frexp(f64Series, &iSeriesExponent);
+    double f64VoltageMantissa = frexp(f64Voltage, &iVoltageExponent);
+    double f64DropMantissa = frexp(f64Supply - f64Voltage, &iDropExponent);
+    double f64Resistance = ldexp(f64SeriesMantissa * f64VoltageMantissa / f64DropMantissa,
+                                 iSeriesExponent + iVoltageExponent - iDropExponent);
+    if (!isfinite(f64Resistance) || f64Resistance <= 0.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pf64Resistance = f64Resistance;
+    return CONTROL_OK;
+}
+
+static CONTROL_STATUS computeBetaTemperature(double f64Resistance, double f64NominalResistance,
+                                             double f64ReferenceTemperatureC, double f64BetaKelvin,
+                                             double* pf64TemperatureC)
+{
+    if (!isfinite(f64NominalResistance) || !isfinite(f64ReferenceTemperatureC) ||
+        !isfinite(f64BetaKelvin) || f64NominalResistance <= 0.0 ||
+        f64ReferenceTemperatureC <= -273.15 || f64BetaKelvin <= 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64InverseTemperature = 1.0 / (f64ReferenceTemperatureC + 273.15) +
+                                   (log(f64Resistance) - log(f64NominalResistance)) / f64BetaKelvin;
+    if (!isfinite(f64InverseTemperature) || f64InverseTemperature <= 0.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    double f64Temperature = 1.0 / f64InverseTemperature - 273.15;
+    if (!isfinite(f64Temperature))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pf64TemperatureC = f64Temperature;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS computeNtcResistanceF32(float f32SupplyVoltage, float f32SeriesResistanceOhm,
+                                       float f32Voltage, float* pf32ResistanceOhm)
+{
+    if (pf32ResistanceOhm == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double         f64Resistance;
+    CONTROL_STATUS eStatus = computeDividerResistance(f32SupplyVoltage, f32SeriesResistanceOhm,
+                                                      f32Voltage, &f64Resistance);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (f64Resistance > FLT_MAX)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    float f32Result = (float)f64Resistance;
+    if (!isfinite(f32Result) || f32Result <= 0.0F)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pf32ResistanceOhm = f32Result;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS convertNtcF32(const f32NtcConfig* pstConfig, float f32Voltage,
+                             float* pf32TemperatureC)
+{
+    if (pstConfig == NULL || pf32TemperatureC == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double         f64Resistance;
+    CONTROL_STATUS eStatus = computeDividerResistance(
+        pstConfig->f32SupplyVoltage, pstConfig->f32SeriesResistanceOhm, f32Voltage, &f64Resistance);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    double f64Temperature;
+    eStatus = computeBetaTemperature(f64Resistance, pstConfig->f32NominalResistanceOhm,
+                                     pstConfig->f32ReferenceTemperatureC, pstConfig->f32BetaKelvin,
+                                     &f64Temperature);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (fabs(f64Temperature) > FLT_MAX)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pf32TemperatureC = (float)f64Temperature;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS decodeAdc18(uint32_t u32Word, int32_t* pi32Code)
+{
+    if (pi32Code == NULL || u32Word > 262143U)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    *pi32Code = u32Word < 131072U ? (int32_t)u32Word : (int32_t)u32Word - 262144;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS decodeAdc18Serial(uint16_t u16FirstWord, uint16_t u16SecondWord, int32_t* pi32Code)
+{
+    if (u16FirstWord > 1023U || u16SecondWord > 1023U)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    uint32_t u32Word = ((uint32_t)u16FirstWord << 10) | u16SecondWord;
+    return decodeAdc18(u32Word >> 2, pi32Code);
+}
+
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS initSensorF64(f64SensorState* pstState, const f64SensorConfig* pstConfig)
@@ -298,6 +427,36 @@ CONTROL_STATUS stepSensorOffsetF64(f64SensorOffsetState* pstState, double f64Inp
     *pstState = stCandidate;
     *pstOutput = stResult;
     return CONTROL_OK;
+}
+
+CONTROL_STATUS computeNtcResistanceF64(double f64SupplyVoltage, double f64SeriesResistanceOhm,
+                                       double f64Voltage, double* pf64ResistanceOhm)
+{
+    if (pf64ResistanceOhm == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    return computeDividerResistance(f64SupplyVoltage, f64SeriesResistanceOhm, f64Voltage,
+                                    pf64ResistanceOhm);
+}
+
+CONTROL_STATUS convertNtcF64(const f64NtcConfig* pstConfig, double f64Voltage,
+                             double* pf64TemperatureC)
+{
+    if (pstConfig == NULL || pf64TemperatureC == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double         f64Resistance;
+    CONTROL_STATUS eStatus = computeDividerResistance(
+        pstConfig->f64SupplyVoltage, pstConfig->f64SeriesResistanceOhm, f64Voltage, &f64Resistance);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    return computeBetaTemperature(f64Resistance, pstConfig->f64NominalResistanceOhm,
+                                  pstConfig->f64ReferenceTemperatureC, pstConfig->f64BetaKelvin,
+                                  pf64TemperatureC);
 }
 
 #endif // PELIB_ENABLE_F64

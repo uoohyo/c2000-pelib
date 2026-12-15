@@ -223,3 +223,23 @@ Reset restores the configured initial estimate and count. Errors preserve state,
 The application applies an estimate with `setSensorOffsetF32/F64`. This changes only the
 raw offset in the measurement configuration, preserving the current measurement LPF history,
 scale and correction. Acquisition and the decision to start or apply calibration are external.
+
+## NTC and ADC values
+
+`computeNtcResistanceF32/F64` models a positive series resistor from supply to the divider
+node and an NTC from that node to ground: `Rntc = Rseries*V/(Vsupply-V)`. Supply and
+resistance must be finite and positive, with `0<V<Vsupply`. Scaled binary64 arithmetic
+avoids overflowing the numerator when the resistance is representable. A nonpositive or
+unrepresentable result is a numeric error. `convertNtcF32/F64` uses the same divider and
+`1/T = 1/(TrefC+273.15) + (log(Rntc)-log(Rnom))/beta`, returning Celsius. Nominal
+resistance and beta must be finite and positive; reference temperature must be finite and
+above absolute zero. Nonpositive inverse temperature and nonfinite results are rejected.
+F32 temperature conversion uses binary64 intermediate resistance without storing it in F32.
+Both APIs preserve output on failure. Measurement filtering and calibration compose externally.
+
+`decodeAdc18` accepts only bits 17..0 of a two's-complement code and returns an `int32_t`
+in `[-131072,131071]`. `decodeAdc18Serial` accepts high then low 10-bit receive words,
+combines them, discards the two trailing padding bits and decodes the remaining 18 bits.
+Bits above bit 9 in either receive word are invalid; padding bits may have either value.
+Word acquisition, channel order, readiness, pin timing and SPI errors belong to the application.
+The decoder uses explicit masks/shifts and does not depend on compiler bit-field layout.
