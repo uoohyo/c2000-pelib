@@ -4,7 +4,7 @@ A portable C11 control and signal-processing library project. The core is indepe
 
 The **v0.1 core and host validation are implemented**: scalar limiter, asymmetric ramp, PI with conditional anti-windup, LPF1, biquad LPF/HPF/BPF/Notch, sensor conversion, independent SOGI and FLL, an optional SOGI-FLL composition, and Clarke/Park transforms with inverses. See the [numerical contracts](docs/numerical_contract.md) and [measured validation results](docs/validation.md). MCU execution and timing have not been validated.
 
-This is a subset of the full EPTLIB remake. The [capability review](docs/eptlib_capability_review.md) inventories all three original variants, including unused operations. The [roadmap](docs/development_plan.md) preserves their reusable functional scope while improving algorithms and removing DSP dependencies: complete numerical families/F64, synchronization/modulation, converter controls and portable peripheral value processing. Actual device I/O belongs to applications. Physical filter consolidation is implemented; the remaining restoration follows the [implementation plan](docs/superpowers/plans/2026-12-15-eptlib-remake.md).
+This is a subset of the full EPTLIB remake. The [capability review](docs/eptlib_capability_review.md) inventories all three original variants, including unused operations. The [roadmap](docs/development_plan.md) preserves their reusable functional scope while improving algorithms and removing DSP dependencies: complete numerical families/F64, synchronization/modulation, converter controls and portable peripheral value processing. Actual device I/O belongs to applications. Physical filter consolidation and F32/F64 filter APIs are implemented; the remaining restoration follows the [implementation plan](docs/superpowers/plans/2026-12-15-eptlib-remake.md).
 
 SOGI and FLL have separate state and lifecycle APIs. Use `pelib/pelib_filter.h` to access the filter primitives together. All filter declarations and implementations reside in `pelib_filter.h/.c`; include this header for LPF, biquad, SOGI, FLL and optional SOGI-FLL composition. An application can connect one or two SOGIs to the same FLL; see [filter composition](docs/filter_composition.md) for current signal contracts, reset behavior and a tested two-axis example.
 
@@ -40,7 +40,7 @@ When changing compilers, use a separate build directory with `-DCMAKE_C_COMPILER
 
 `pelib::pelib` aliases the static `pelib` library (`libpelib.a` on the validated hosts). It publishes the C11 requirement and `include/` path and links the standard math library on the validated Unix toolchains. A consuming CMake target can use `target_link_libraries(my_application PRIVATE pelib::pelib)` after `add_subdirectory`.
 
-The numeric build requires binary32 `float` and binary64 `double`, including for F32 coefficient design. `-DPELIB_ENABLE_F64=OFF` disables F64 APIs as they are introduced; CMake propagates this setting to consumers. Direct builds must use the same definition in all translation units. The default is ON.
+The numeric build requires binary32 `float` and binary64 `double`, including for F32 coefficient design. `-DPELIB_ENABLE_F64=OFF` disables F64 APIs; CMake propagates this setting to consumers. Direct builds must use the same definition in all translation units. The default is ON.
 
 Use `-DBUILD_TESTING=OFF` for the library alone; this does not discover Python or build host executables. With testing enabled, run the example using:
 

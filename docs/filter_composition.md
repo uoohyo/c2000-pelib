@@ -10,6 +10,9 @@ Use the unified header for each primitive or composition. Independent objects do
 | `f32FllState` | Frequency-error product and signal power, both in pu² | Estimated frequency and adaptation flag | Its own frequency integrator |
 | `f32SogiFllState` | One pu input sample | Signal pair and frequency | Optional convenience composition of one SOGI and one FLL |
 
+Each primitive and the optional single-channel composition also has an `F64`/`f64` API
+with binary64 state when `PELIB_ENABLE_F64=1`. The same composition and reset rules apply.
+
 The FLL has no SOGI pointer, axis count, damping-gain setting, or callbacks. The application chooses the error detector, axis weights, and destination filters. All connected signals must use consistent units, sample periods, scaling, and sign conventions. This interface does not automatically make an arbitrary detector a stable frequency loop.
 
 ## Single-channel composition

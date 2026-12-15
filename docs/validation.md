@@ -91,3 +91,18 @@ git diff --exit-code -- tests/reference
 ```
 
 All four CSV files reproduce byte-for-byte on the recorded Python 3.9.6 host. The C tests read checked-in fixtures, so a normal build does not regenerate expected values. Tiny last-digit differences in Python math-library results on another host should be investigated separately from production numerical tolerances.
+
+## Binary64 filters
+
+The F64 suite checks an analytical exponential step (absolute/relative budgets 2e-15),
+first-order and APF signed sinusoidal responses (1e-12 absolute), and exact rational
+quarter-rate biquad/SOGI impulses (2e-15 absolute). Band edges use a 0.001 gain budget
+for finite observation windows. Custom coefficients, state seeding, independent instances,
+reset, nonfinite inputs and overflow preserve the same contracts as F32.
+
+F64 SOGI-FLL tests use 50→55→50 Hz and 60→65→60 Hz at amplitudes 0.1/0.5/1 pu.
+Each segment lasts `3/amplitude²` seconds because the detector is not amplitude-normalized.
+Final error must be below 0.1 Hz and final-window ripple below 0.02 Hz; unit amplitude
+must settle within one second. Low-signal hold/recovery, clamp limits, phase steps, DC,
+harmonics and late retuning failures are checked separately. Standalone FLL tests cover
+threshold values whose square would overflow or underflow binary64.

@@ -33,3 +33,29 @@ CONTROL_STATUS limitF32(float f32Input, float f32Min, float f32Max, float* pf32O
     *pf32Output = f32Result;
     return CONTROL_OK;
 }
+
+#if PELIB_ENABLE_F64
+
+CONTROL_STATUS limitF64(double f64Input, double f64Min, double f64Max, double* pf64Output)
+{
+    if (pf64Output == NULL || !isfinite(f64Input) || !isfinite(f64Min) || !isfinite(f64Max) ||
+        f64Min > f64Max)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+
+    double f64Result = f64Input;
+    if (f64Result < f64Min)
+    {
+        f64Result = f64Min;
+    }
+    else if (f64Result > f64Max)
+    {
+        f64Result = f64Max;
+    }
+
+    *pf64Output = f64Result;
+    return CONTROL_OK;
+}
+
+#endif // PELIB_ENABLE_F64

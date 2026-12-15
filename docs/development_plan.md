@@ -2,7 +2,7 @@
 
 The goal is a capability-complete, DSP-independent EPTLIB remake with independently composable C objects. Original operations define the baseline whether or not applications called them. Algorithms and mechanisms may improve, but reusable functional scope must not shrink. API/ABI compatibility is not required. Preserve peripheral calculations and data processing; move actual device configuration and I/O responsibility to the consuming application, with no DSP adapter inside the library.
 
-The current implementation is the **v0.1 host-validated subset**: limiter, ramp, PI, exponential LPF1, biquad LPF/HPF/BPF/Notch, basic sensor conversion, SOGI, standalone FLL, optional SOGI-FLL, two-axis composition example and Clarke/Park transforms. This does not establish full EPTLIB coverage, a published release or MCU qualification. [Validation](validation.md) and [portability](portability.md) retain the measured subset results.
+The implemented foundation includes: limiter, ramp, PI, exponential LPF1, biquad LPF/HPF/BPF/Notch, basic sensor conversion, SOGI, standalone FLL, optional SOGI-FLL, two-axis composition example and Clarke/Park transforms. This does not establish full EPTLIB coverage, a published release or MCU qualification. [Validation](validation.md) and [portability](portability.md) retain the measured subset results.
 
 ## Specification
 
@@ -15,7 +15,7 @@ These repository documents are the current planning authority. The original EPT 
 
 ## Milestones
 
-Version labels are implementation milestones, not published tags or release dates. All stages below remain incomplete. Physical filter consolidation is complete; numerical restoration beyond the subset above is still planned.
+Version labels are implementation milestones, not published tags or release dates. All stages below remain incomplete. Physical filter consolidation and F32/F64 filter APIs are complete, including bilinear first-order LPF/HPF/APF, second-order APF, band-edge design and custom coefficient/history operations. The remaining numerical families are planned.
 
 | Milestone | Required scope | Exit condition |
 | --- | --- | --- |

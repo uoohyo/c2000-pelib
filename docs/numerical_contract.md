@@ -2,12 +2,12 @@
 
 Common status codes are defined in `include/pelib/pelib_status.h`. The contracts below describe the implemented v0.1 API. Public headers specify argument ownership and return values.
 
-The [remake design](remake_design.md) specifies planned complete families, F64 and physical filter consolidation. Those planned contracts do not replace the implemented behavior below until their corresponding implementation and tests land.
+The [remake design](remake_design.md) specifies the complete families and remaining restoration. Those planned contracts do not replace the implemented behavior below until their corresponding implementation and tests land.
 
 ## Platform and types
 
 - Use C11 and standard `float` for the initial API. Check `FLT_RADIX == 2`, `FLT_MANT_DIG == 24`, and `FLT_MAX_EXP == 128` at compile time.
-- Coefficient design requires binary64 `double` (`DBL_MANT_DIG == 53`, `DBL_MAX_EXP == 1024`). `PELIB_ENABLE_F64` defaults to 1 and must be 0 or 1 consistently in the library and its consumers. Setting it to 0 disables F64 public APIs as they are introduced; it does not remove the F32 coefficient-design requirement.
+- Coefficient design requires binary64 `double` (`DBL_MANT_DIG == 53`, `DBL_MAX_EXP == 1024`). `PELIB_ENABLE_F64` defaults to 1 and must be 0 or 1 consistently in the library and its consumers. Setting it to 0 disables F64 public APIs; it does not remove the F32 coefficient-design requirement.
 - Do not assume `sizeof(float) == 4` or eight-bit bytes. Do not use structure layouts as file, communication, or binary ABI formats.
 - The core uses only standard C and its own headers. It has no TI SDK, register, OS, I/O, dynamic allocation, or hidden mutable global-state dependencies.
 - Express sample periods in seconds, frequencies in Hz, angles in rad, and angular frequencies in rad/s. Callers define physical units and per-unit bases.
@@ -197,3 +197,16 @@ BPF center gain is one and band-stop center gain is zero. Center/Q constructors 
 the stored-coefficient stability checks with `CONTROL_NUMERIC_ERROR`; nonfinite coefficients
 are invalid arguments. `seedBiquadF32` supplies all four finite history values. Coefficient
 updates and seeding use separate input storage and preserve the entire state on failure.
+
+## Filter precision
+
+Every filter API above has an `F64` counterpart with `f64` state/configuration types and
+`double` scalar arguments when `PELIB_ENABLE_F64=1`. This includes exponential LPF1,
+first-order LPF/HPF/APF, all five biquad presets, edge-based BPF/BSF, custom coefficients
+and histories, independent SOGI/FLL and the optional SOGI-FLL composition. The equations,
+units, initialization, reset and transactional error contracts are shared. F64 FLL compares
+`sqrt(signalPowerPu2)` with the amplitude threshold to avoid overflow or underflow in its square.
+
+F64 uses binary64 storage and arithmetic. No higher internal precision or universal tolerance
+is promised. Designs whose stored poles cannot be represented as strictly stable are rejected.
+Filter initialization requires the caller to check its return status in either precision.

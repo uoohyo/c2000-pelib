@@ -645,3 +645,616 @@ CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
     *pstOutput = stResult;
     return CONTROL_OK;
 }
+
+#if PELIB_ENABLE_F64
+
+CONTROL_STATUS initLpf1F64(f64Lpf1State* pstState, double f64CutoffHz, double f64SampleTimeSec)
+{
+    if (pstState == NULL || !isfinite(f64CutoffHz) || !isfinite(f64SampleTimeSec) ||
+        f64CutoffHz <= 0.0 || f64SampleTimeSec <= 0.0 || f64CutoffHz * f64SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+
+    double f64Alpha = -expm1(-6.283185307179586 * (f64CutoffHz * f64SampleTimeSec));
+    if (!isfinite(f64Alpha) || f64Alpha <= 0.0 || f64Alpha >= 1.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+
+    f64Lpf1State stCandidate = {f64Alpha, 0.0};
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetLpf1F64(f64Lpf1State* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f64Output = 0.0;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS stepLpf1F64(f64Lpf1State* pstState, double f64Input, double* pf64Output)
+{
+    if (pstState == NULL || pf64Output == NULL || !isfinite(f64Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+
+    double f64Result = pstState->f64Output + pstState->f64Alpha * (f64Input - pstState->f64Output);
+    if (!isfinite(f64Result))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+
+    pstState->f64Output = f64Result;
+    *pf64Output = f64Result;
+    return CONTROL_OK;
+}
+
+static CONTROL_STATUS initFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                        double f64SampleTimeSec, FIRST_ORDER_KIND eKind)
+{
+    if (pstState == NULL || !isfinite(f64CutoffHz) || !isfinite(f64SampleTimeSec) ||
+        f64CutoffHz <= 0.0 || f64SampleTimeSec <= 0.0 || f64CutoffHz * f64SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double             f64Tangent = tan(3.141592653589793 * f64CutoffHz * f64SampleTimeSec);
+    double             f64Denominator = 1.0 + f64Tangent;
+    f64FirstOrderState stCandidate = {0};
+    stCandidate.f64A1 = ((f64Tangent - 1.0) / f64Denominator);
+    if (eKind == FIRST_ORDER_LOWPASS)
+    {
+        stCandidate.f64B0 = (f64Tangent / f64Denominator);
+        stCandidate.f64B1 = stCandidate.f64B0;
+    }
+    else if (eKind == FIRST_ORDER_HIGHPASS)
+    {
+        stCandidate.f64B0 = (1.0 / f64Denominator);
+        stCandidate.f64B1 = -stCandidate.f64B0;
+    }
+    else
+    {
+        stCandidate.f64B0 = stCandidate.f64A1;
+        stCandidate.f64B1 = 1.0;
+    }
+    if (!isfinite(stCandidate.f64A1) || fabs(stCandidate.f64A1) >= 1.0 ||
+        !isfinite(stCandidate.f64B0) || !isfinite(stCandidate.f64B1))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initLowpassFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                        double f64SampleTimeSec)
+{
+    return initFirstOrderF64(pstState, f64CutoffHz, f64SampleTimeSec, FIRST_ORDER_LOWPASS);
+}
+
+CONTROL_STATUS initHighpassFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                         double f64SampleTimeSec)
+{
+    return initFirstOrderF64(pstState, f64CutoffHz, f64SampleTimeSec, FIRST_ORDER_HIGHPASS);
+}
+
+CONTROL_STATUS initAllpassFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                        double f64SampleTimeSec)
+{
+    return initFirstOrderF64(pstState, f64CutoffHz, f64SampleTimeSec, FIRST_ORDER_ALLPASS);
+}
+
+CONTROL_STATUS seedFirstOrderF64(f64FirstOrderState* pstState, double f64Input, double f64Output)
+{
+    if (pstState == NULL || !isfinite(f64Input) || !isfinite(f64Output))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f64Input1 = f64Input;
+    pstState->f64Output1 = f64Output;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetFirstOrderF64(f64FirstOrderState* pstState)
+{
+    return seedFirstOrderF64(pstState, 0.0, 0.0);
+}
+
+CONTROL_STATUS stepFirstOrderF64(f64FirstOrderState* pstState, double f64Input, double* pf64Output)
+{
+    if (pstState == NULL || pf64Output == NULL || !isfinite(f64Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64Result = pstState->f64B0 * f64Input + pstState->f64B1 * pstState->f64Input1 -
+                       pstState->f64A1 * pstState->f64Output1;
+    if (!isfinite(f64Result))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    pstState->f64Input1 = f64Input;
+    pstState->f64Output1 = f64Result;
+    *pf64Output = f64Result;
+    return CONTROL_OK;
+}
+
+static CONTROL_STATUS initBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                    double f64SampleTimeSec, BIQUAD_KIND eKind)
+{
+    if (pstState == NULL || !isfinite(f64FrequencyHz) || !isfinite(f64Q) ||
+        !isfinite(f64SampleTimeSec) || f64FrequencyHz <= 0.0 || f64Q <= 0.0 ||
+        f64SampleTimeSec <= 0.0 || f64FrequencyHz * f64SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+
+    double         f64Angle = 6.283185307179586 * f64FrequencyHz * f64SampleTimeSec;
+    double         f64Cosine = cos(f64Angle);
+    double         f64Alpha = sin(f64Angle) / (2.0 * f64Q);
+    double         f64Denominator = 1.0 + f64Alpha;
+    f64BiquadState stCandidate = {0};
+    stCandidate.f64A1 = (-2.0 * f64Cosine / f64Denominator);
+    stCandidate.f64A2 = ((1.0 - f64Alpha) / f64Denominator);
+
+    switch (eKind)
+    {
+    case BIQUAD_LOWPASS:
+        stCandidate.f64B0 = ((1.0 - f64Cosine) / (2.0 * f64Denominator));
+        stCandidate.f64B1 = 2.0 * stCandidate.f64B0;
+        stCandidate.f64B2 = stCandidate.f64B0;
+        break;
+    case BIQUAD_HIGHPASS:
+        stCandidate.f64B0 = ((1.0 + f64Cosine) / (2.0 * f64Denominator));
+        stCandidate.f64B1 = -2.0 * stCandidate.f64B0;
+        stCandidate.f64B2 = stCandidate.f64B0;
+        break;
+    case BIQUAD_BANDPASS:
+        stCandidate.f64B0 = (f64Alpha / f64Denominator);
+        stCandidate.f64B1 = 0.0;
+        stCandidate.f64B2 = -stCandidate.f64B0;
+        break;
+    case BIQUAD_ALLPASS:
+        stCandidate.f64B0 = stCandidate.f64A2;
+        stCandidate.f64B1 = stCandidate.f64A1;
+        stCandidate.f64B2 = 1.0;
+        break;
+    case BIQUAD_NOTCH:
+        stCandidate.f64B0 = (1.0 / f64Denominator);
+        stCandidate.f64B1 = stCandidate.f64A1;
+        stCandidate.f64B2 = stCandidate.f64B0;
+        break;
+    }
+
+    // Test the rounded coefficients, not only the ideal design.
+    if (!isfinite(stCandidate.f64B0) || !isfinite(stCandidate.f64B1) ||
+        !isfinite(stCandidate.f64B2) || !isfinite(stCandidate.f64A1) ||
+        !isfinite(stCandidate.f64A2) || fabs(stCandidate.f64A2) >= 1.0 ||
+        1.0 + stCandidate.f64A1 + stCandidate.f64A2 <= 0.0 ||
+        1.0 - stCandidate.f64A1 + stCandidate.f64A2 <= 0.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initLowpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                    double f64SampleTimeSec)
+{
+    return initBiquadF64(pstState, f64FrequencyHz, f64Q, f64SampleTimeSec, BIQUAD_LOWPASS);
+}
+
+CONTROL_STATUS initHighpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                     double f64SampleTimeSec)
+{
+    return initBiquadF64(pstState, f64FrequencyHz, f64Q, f64SampleTimeSec, BIQUAD_HIGHPASS);
+}
+
+CONTROL_STATUS initBandpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                     double f64SampleTimeSec)
+{
+    return initBiquadF64(pstState, f64FrequencyHz, f64Q, f64SampleTimeSec, BIQUAD_BANDPASS);
+}
+
+CONTROL_STATUS initNotchBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                  double f64SampleTimeSec)
+{
+    return initBiquadF64(pstState, f64FrequencyHz, f64Q, f64SampleTimeSec, BIQUAD_NOTCH);
+}
+
+CONTROL_STATUS initAllpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                    double f64SampleTimeSec)
+{
+    return initBiquadF64(pstState, f64FrequencyHz, f64Q, f64SampleTimeSec, BIQUAD_ALLPASS);
+}
+
+CONTROL_STATUS updateBiquadCoefficientsF64(f64BiquadState*              pstState,
+                                           const f64BiquadCoefficients* pstCoefficients)
+{
+    if (pstState == NULL || pstCoefficients == NULL || !isfinite(pstCoefficients->f64B0) ||
+        !isfinite(pstCoefficients->f64B1) || !isfinite(pstCoefficients->f64B2) ||
+        !isfinite(pstCoefficients->f64A1) || !isfinite(pstCoefficients->f64A2))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    if (fabs(pstCoefficients->f64A2) >= 1.0 ||
+        1.0 + pstCoefficients->f64A1 + pstCoefficients->f64A2 <= 0.0 ||
+        1.0 - pstCoefficients->f64A1 + pstCoefficients->f64A2 <= 0.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    pstState->f64B0 = pstCoefficients->f64B0;
+    pstState->f64B1 = pstCoefficients->f64B1;
+    pstState->f64B2 = pstCoefficients->f64B2;
+    pstState->f64A1 = pstCoefficients->f64A1;
+    pstState->f64A2 = pstCoefficients->f64A2;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initBiquadCoefficientsF64(f64BiquadState*              pstState,
+                                         const f64BiquadCoefficients* pstCoefficients)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64BiquadState stCandidate = {0};
+    CONTROL_STATUS eStatus = updateBiquadCoefficientsF64(&stCandidate, pstCoefficients);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS seedBiquadF64(f64BiquadState* pstState, const f64BiquadHistory* pstHistory)
+{
+    if (pstState == NULL || pstHistory == NULL || !isfinite(pstHistory->f64Input1) ||
+        !isfinite(pstHistory->f64Input2) || !isfinite(pstHistory->f64Output1) ||
+        !isfinite(pstHistory->f64Output2))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f64Input1 = pstHistory->f64Input1;
+    pstState->f64Input2 = pstHistory->f64Input2;
+    pstState->f64Output1 = pstHistory->f64Output1;
+    pstState->f64Output2 = pstHistory->f64Output2;
+    return CONTROL_OK;
+}
+
+static CONTROL_STATUS initBandEdgesF64(f64BiquadState* pstState, double f64LowerHz,
+                                       double f64UpperHz, double f64SampleTimeSec,
+                                       BIQUAD_KIND eKind)
+{
+    if (pstState == NULL || !isfinite(f64LowerHz) || !isfinite(f64UpperHz) ||
+        !isfinite(f64SampleTimeSec) || f64LowerHz <= 0.0 || f64LowerHz >= f64UpperHz ||
+        f64SampleTimeSec <= 0.0 || f64UpperHz * f64SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double                f64Lower = tan(3.141592653589793 * f64LowerHz * f64SampleTimeSec);
+    double                f64Upper = tan(3.141592653589793 * f64UpperHz * f64SampleTimeSec);
+    double                f64Product = f64Lower * f64Upper;
+    double                f64Width = f64Upper - f64Lower;
+    double                f64Denominator = 1.0 + f64Width + f64Product;
+    f64BiquadCoefficients stCoefficients = {0};
+    stCoefficients.f64A1 = (2.0 * (f64Product - 1.0) / f64Denominator);
+    stCoefficients.f64A2 = ((1.0 - f64Width + f64Product) / f64Denominator);
+    if (eKind == BIQUAD_BANDPASS)
+    {
+        stCoefficients.f64B0 = (f64Width / f64Denominator);
+        stCoefficients.f64B2 = -stCoefficients.f64B0;
+    }
+    else
+    {
+        stCoefficients.f64B0 = ((1.0 + f64Product) / f64Denominator);
+        stCoefficients.f64B1 = stCoefficients.f64A1;
+        stCoefficients.f64B2 = stCoefficients.f64B0;
+    }
+    return initBiquadCoefficientsF64(pstState, &stCoefficients);
+}
+
+CONTROL_STATUS initBandpassEdgesF64(f64BiquadState* pstState, double f64LowerHz, double f64UpperHz,
+                                    double f64SampleTimeSec)
+{
+    return initBandEdgesF64(pstState, f64LowerHz, f64UpperHz, f64SampleTimeSec, BIQUAD_BANDPASS);
+}
+
+CONTROL_STATUS initBandstopEdgesF64(f64BiquadState* pstState, double f64LowerHz, double f64UpperHz,
+                                    double f64SampleTimeSec)
+{
+    return initBandEdgesF64(pstState, f64LowerHz, f64UpperHz, f64SampleTimeSec, BIQUAD_NOTCH);
+}
+
+CONTROL_STATUS resetBiquadF64(f64BiquadState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f64Input1 = 0.0;
+    pstState->f64Input2 = 0.0;
+    pstState->f64Output1 = 0.0;
+    pstState->f64Output2 = 0.0;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS stepBiquadF64(f64BiquadState* pstState, double f64Input, double* pf64Output)
+{
+    if (pstState == NULL || pf64Output == NULL || !isfinite(f64Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+
+    double f64Result = pstState->f64B0 * f64Input + pstState->f64B1 * pstState->f64Input1 +
+                       pstState->f64B2 * pstState->f64Input2 -
+                       pstState->f64A1 * pstState->f64Output1 -
+                       pstState->f64A2 * pstState->f64Output2;
+    if (!isfinite(f64Result))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+
+    pstState->f64Input2 = pstState->f64Input1;
+    pstState->f64Input1 = f64Input;
+    pstState->f64Output2 = pstState->f64Output1;
+    pstState->f64Output1 = f64Result;
+    *pf64Output = f64Result;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS updateSogiFrequencyF64(f64SogiState* pstState, double f64FrequencyHz)
+{
+    if (pstState == NULL || !isfinite(f64FrequencyHz) || f64FrequencyHz <= 0.0 ||
+        f64FrequencyHz * pstState->stConfig.f64SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+
+    double f64Tangent =
+        tan(3.141592653589793 * f64FrequencyHz * pstState->stConfig.f64SampleTimeSec);
+    double f64Gain = pstState->stConfig.f64GainK;
+    double f64Denominator = 1.0 + f64Gain * f64Tangent + f64Tangent * f64Tangent;
+    double f64B0 = (f64Gain * f64Tangent / f64Denominator);
+    double f64Q0 = (f64Gain * f64Tangent * f64Tangent / f64Denominator);
+    double f64A1 = (2.0 * (f64Tangent * f64Tangent - 1.0) / f64Denominator);
+    double f64A2 = ((1.0 - f64Gain * f64Tangent + f64Tangent * f64Tangent) / f64Denominator);
+    if (!isfinite(f64B0) || !isfinite(f64Q0) || !isfinite(f64A1) || !isfinite(f64A2) ||
+        f64B0 <= 0.0 || f64Q0 <= 0.0 || fabs(f64A2) >= 1.0 || 1.0 + f64A1 + f64A2 <= 0.0 ||
+        1.0 - f64A1 + f64A2 <= 0.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    pstState->f64B0 = f64B0;
+    pstState->f64Q0 = f64Q0;
+    pstState->f64A1 = f64A1;
+    pstState->f64A2 = f64A2;
+    pstState->stConfig.f64FrequencyHz = f64FrequencyHz;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initSogiF64(f64SogiState* pstState, const f64SogiConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL || !isfinite(pstConfig->f64GainK) ||
+        !isfinite(pstConfig->f64SampleTimeSec) || pstConfig->f64GainK <= 0.0 ||
+        pstConfig->f64SampleTimeSec <= 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = updateSogiFrequencyF64(&stCandidate, pstConfig->f64FrequencyHz);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetSogiF64(f64SogiState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f64Input1 = 0.0;
+    pstState->f64Input2 = 0.0;
+    pstState->f64InPhase1 = 0.0;
+    pstState->f64InPhase2 = 0.0;
+    pstState->f64Quadrature1 = 0.0;
+    pstState->f64Quadrature2 = 0.0;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS stepSogiF64(f64SogiState* pstState, double f64Input, f64SogiOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f64Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64InPhase = pstState->f64B0 * (f64Input - pstState->f64Input2) -
+                        pstState->f64A1 * pstState->f64InPhase1 -
+                        pstState->f64A2 * pstState->f64InPhase2;
+    double f64Quadrature =
+        pstState->f64Q0 * (f64Input + 2.0 * pstState->f64Input1 + pstState->f64Input2) -
+        pstState->f64A1 * pstState->f64Quadrature1 - pstState->f64A2 * pstState->f64Quadrature2;
+    if (!isfinite(f64InPhase) || !isfinite(f64Quadrature))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    pstState->f64Input2 = pstState->f64Input1;
+    pstState->f64Input1 = f64Input;
+    pstState->f64InPhase2 = pstState->f64InPhase1;
+    pstState->f64InPhase1 = f64InPhase;
+    pstState->f64Quadrature2 = pstState->f64Quadrature1;
+    pstState->f64Quadrature1 = f64Quadrature;
+    pstOutput->f64InPhase = f64InPhase;
+    pstOutput->f64Quadrature = f64Quadrature;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initFllF64(f64FllState* pstState, const f64FllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL || !isfinite(pstConfig->f64InitialFrequencyHz) ||
+        !isfinite(pstConfig->f64MinFrequencyHz) || !isfinite(pstConfig->f64MaxFrequencyHz) ||
+        !isfinite(pstConfig->f64Gamma) || !isfinite(pstConfig->f64SampleTimeSec) ||
+        !isfinite(pstConfig->f64MinAmplitudePu) || pstConfig->f64MinFrequencyHz <= 0.0 ||
+        pstConfig->f64MinFrequencyHz > pstConfig->f64InitialFrequencyHz ||
+        pstConfig->f64InitialFrequencyHz > pstConfig->f64MaxFrequencyHz ||
+        pstConfig->f64Gamma <= 0.0 || pstConfig->f64SampleTimeSec <= 0.0 ||
+        pstConfig->f64MinAmplitudePu <= 0.0 ||
+        pstConfig->f64MaxFrequencyHz * pstConfig->f64SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    if (!isfinite(6.283185307179586 * pstConfig->f64MaxFrequencyHz))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    f64FllState stCandidate = {*pstConfig, 6.283185307179586 * pstConfig->f64InitialFrequencyHz,
+                               pstConfig->f64InitialFrequencyHz};
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetFllF64(f64FllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f64OmegaRadSec = 6.283185307179586 * pstState->stConfig.f64InitialFrequencyHz;
+    pstState->f64EstimatedFrequencyHz = pstState->stConfig.f64InitialFrequencyHz;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS stepFllF64(f64FllState* pstState, double f64ErrorProductPu2,
+                          double f64SignalPowerPu2, f64FllOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f64ErrorProductPu2) ||
+        !isfinite(f64SignalPowerPu2) || f64SignalPowerPu2 < 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64FllOutput stResult = {pstState->f64EstimatedFrequencyHz, 0};
+    double       f64Omega = pstState->f64OmegaRadSec;
+    // Compare amplitudes to avoid overflowing or underflowing the squared threshold.
+    if (sqrt(f64SignalPowerPu2) >= pstState->stConfig.f64MinAmplitudePu)
+    {
+        double f64Delta =
+            -pstState->stConfig.f64Gamma * f64ErrorProductPu2 * pstState->stConfig.f64SampleTimeSec;
+        f64Omega += f64Delta;
+        if (!isfinite(f64Delta) || !isfinite(f64Omega))
+        {
+            return CONTROL_NUMERIC_ERROR;
+        }
+        CONTROL_STATUS eStatus =
+            limitF64(f64Omega, 6.283185307179586 * pstState->stConfig.f64MinFrequencyHz,
+                     6.283185307179586 * pstState->stConfig.f64MaxFrequencyHz, &f64Omega);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+        eStatus = limitF64(f64Omega / 6.283185307179586, pstState->stConfig.f64MinFrequencyHz,
+                           pstState->stConfig.f64MaxFrequencyHz, &stResult.f64EstimatedFrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+        stResult.u16AdaptationEnabled = 1;
+    }
+    pstState->f64OmegaRadSec = f64Omega;
+    pstState->f64EstimatedFrequencyHz = stResult.f64EstimatedFrequencyHz;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initSogiFllF64(f64SogiFllState* pstState, const f64SogiFllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiFllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    f64FllConfig   stFllConfig = {pstConfig->f64InitialFrequencyHz, pstConfig->f64MinFrequencyHz,
+                                  pstConfig->f64MaxFrequencyHz,     pstConfig->f64Gamma,
+                                  pstConfig->f64SampleTimeSec,      pstConfig->f64MinAmplitudePu};
+    CONTROL_STATUS eStatus = initFllF64(&stCandidate.stFll, &stFllConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64SogiConfig stSogiConfig = {pstConfig->f64InitialFrequencyHz, pstConfig->f64GainK,
+                                  pstConfig->f64SampleTimeSec};
+    eStatus = initSogiF64(&stCandidate.stSogi, &stSogiConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetSogiFllF64(f64SogiFllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiFllConfig stConfig = pstState->stConfig;
+    return initSogiFllF64(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepSogiFllF64(f64SogiFllState* pstState, double f64InputPu,
+                              f64SogiFllOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f64InputPu))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiFllState  stCandidate = *pstState;
+    f64SogiFllOutput stResult = {0};
+    CONTROL_STATUS   eStatus = stepSogiF64(&stCandidate.stSogi, f64InputPu, &stResult.stSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    double f64D = stResult.stSignal.f64InPhase;
+    double f64Q = stResult.stSignal.f64Quadrature;
+    double f64ErrorProduct = (f64InputPu - f64D) * f64Q;
+    double f64SignalPower = f64D * f64D + f64Q * f64Q;
+    if (!isfinite(f64ErrorProduct) || !isfinite(f64SignalPower))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    f64FllOutput stFrequency;
+    eStatus = stepFllF64(&stCandidate.stFll, f64ErrorProduct, f64SignalPower, &stFrequency);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (stFrequency.u16AdaptationEnabled == 1)
+    {
+        eStatus = updateSogiFrequencyF64(&stCandidate.stSogi, stFrequency.f64EstimatedFrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+    }
+    stResult.f64EstimatedFrequencyHz = stFrequency.f64EstimatedFrequencyHz;
+    stResult.u16AdaptationEnabled = stFrequency.u16AdaptationEnabled;
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+#endif // PELIB_ENABLE_F64

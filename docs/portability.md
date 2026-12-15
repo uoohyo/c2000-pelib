@@ -4,7 +4,7 @@
 
 The host build produces the static `pelib` library from an explicit C11 source list. Python is used for test tooling and independent reference generation, not by the library. With `BUILD_TESTING=OFF`, CMake does not search for Python or build tests/examples. Unix consumers link the standard math library; `pelib::pelib` propagates that dependency on the validated compilers.
 
-Baseline GNU/Clang core flags include `-Wall -Wextra -Wpedantic -Werror -ffp-contract=off`. Debug and Release use CMake's normal optimization settings; fast-math is not enabled. Coefficient design and some validation expressions use `double`, which is binary64 on the verified hosts. Public numerical storage is binary32 float. A non-binary64 double model is rejected at compile time because the coefficient-design path requires it. Other math libraries, byte widths and ABIs require independent verification. `PELIB_ENABLE_F64` defaults to ON; OFF disables F64 exports without relaxing coefficient-design precision.
+Baseline GNU/Clang core flags include `-Wall -Wextra -Wpedantic -Werror -ffp-contract=off`. Debug and Release use CMake's normal optimization settings; fast-math is not enabled. Coefficient design and some validation expressions use `double`, which is binary64 on the verified hosts. Public numerical storage uses binary32 float and binary64 double where F64 APIs are available. A non-binary64 double model is rejected at compile time because the coefficient-design path requires it. Other math libraries, byte widths and ABIs require independent verification. `PELIB_ENABLE_F64` defaults to ON; OFF disables F64 exports without relaxing coefficient-design precision.
 
 The CCS project stores C2000 CGT `25.11.1.LTS`, COFF ABI, and `Debug`/`Release` configurations. These are project settings, not a list of validated platforms. Both configurations use the project root as their source scope, search `include/`, and exclude `tests/`, `examples/`, `build/`, `Debug/`, `Release/`, and `.venv/` from compilation. Keep core implementations in `source/`. Validate C11 support, math functions, language options, ABI, and target MCU before a target build.
 
@@ -119,3 +119,11 @@ Compile checks reject invalid option values and deliberately unsupported float/d
 The comparison tests cover opposite `DBL_MAX` values without accepting overflow as equality and
 remain active under `NDEBUG`. These checks establish infrastructure, not completion of the F64
 algorithm families scheduled in the roadmap.
+
+## Dual-precision filter verification
+
+On the macOS Clang host, the complete filter API passes Debug and Release CTest runs
+(37/37 each), and the F64-disabled Release build passes 29/29. Public-header compilation
+rejects F64 types/functions when disabled, and the disabled archive exports no F64 symbols.
+The pinned formatter and dependency scanner pass. These results cover host behavior;
+they do not qualify CCS, an MCU ABI, execution time or hardware I/O.

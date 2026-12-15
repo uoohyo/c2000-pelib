@@ -33,6 +33,21 @@ def main():
                 print(f"{name}: expected accepted={accepted}, exit={result.returncode}")
                 print(result.stderr)
                 return 1
+        for enabled in (0, 1):
+            source = root / 'filter_api.c'
+            source.write_text('#include "pelib/pelib_filter.h"\n'
+                              '#include "pelib/pelib_limit.h"\n'
+                              'int main(void) { f64Lpf1State s; double y;\n'
+                              'return initLpf1F64(&s, 10.0, 0.001) + '
+                              'limitF64(0.5, 0.0, 1.0, &y); }\n')
+            result = subprocess.run([compiler, '-std=c11', '-Werror', '-I' + include,
+                                     '-DPELIB_ENABLE_F64=' + str(enabled), '-c', str(source),
+                                     '-o', str(root / 'filter_api.o')],
+                                    capture_output=True, text=True)
+            if (result.returncode == 0) != bool(enabled):
+                print(f"F64 API visibility: enabled={enabled}, exit={result.returncode}")
+                print(result.stderr)
+                return 1
     print("Numeric-format compile contracts passed.")
     return 0
 

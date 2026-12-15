@@ -507,4 +507,501 @@ CONTROL_STATUS resetSogiFllF32(f32SogiFllState* pstState);
 CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
                               f32SogiFllOutput* pstOutput);
 
+#if PELIB_ENABLE_F64
+
+/*!
+ * @struct f64Lpf1State
+ * @brief Caller-owned filter state; configure and modify only through the API.
+ */
+typedef struct
+{
+    double f64Alpha;  ///< Positive step coefficient, less than one.
+    double f64Output; ///< Previous output; initially zero.
+} f64Lpf1State;
+
+/*!
+ * @fn initLpf1F64
+ * @brief Design alpha = -expm1(-2*pi*fc*Ts) and clear history on success.
+ * @param[out] pstState Object to initialize; preserved on failure.
+ * @param[in] f64CutoffHz Finite positive cutoff below Nyquist.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unrepresentable
+ * coefficients.
+ */
+CONTROL_STATUS initLpf1F64(f64Lpf1State* pstState, double f64CutoffHz, double f64SampleTimeSec);
+
+/*!
+ * @fn resetLpf1F64
+ * @brief Retain the coefficient and reset output history to zero.
+ * @param[in,out] pstState Successfully initialized object.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetLpf1F64(f64Lpf1State* pstState);
+
+/*!
+ * @fn stepLpf1F64
+ * @brief Filter one sample; failure preserves state and output.
+ * @param[in,out] pstState Initialized object; no concurrent access or direct modification.
+ * @param[in] f64Input Finite input in application-defined units.
+ * @param[out] pf64Output Filtered value; must not overlap the state.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepLpf1F64(f64Lpf1State* pstState, double f64Input, double* pf64Output);
+
+/*!
+ * @struct f64FirstOrderState
+ * @brief Bilinear first-order coefficients and owned input/output histories.
+ */
+typedef struct
+{
+    double f64B0;      ///< Current-input coefficient.
+    double f64B1;      ///< Previous-input coefficient.
+    double f64A1;      ///< Denominator coefficient, subtracted in the recurrence.
+    double f64Input1;  ///< Previous input.
+    double f64Output1; ///< Previous output.
+} f64FirstOrderState;
+
+/*!
+ * @fn initLowpassFirstOrderF64
+ * @brief Design a prewarped bilinear low-pass and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f64CutoffHz Finite positive digital cutoff below Nyquist.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initLowpassFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                        double f64SampleTimeSec);
+
+/*!
+ * @fn initHighpassFirstOrderF64
+ * @brief Design a prewarped bilinear high-pass and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f64CutoffHz Finite positive digital cutoff below Nyquist.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initHighpassFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                         double f64SampleTimeSec);
+
+/*!
+ * @fn initAllpassFirstOrderF64
+ * @brief Design a prewarped bilinear all-pass and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f64CutoffHz Finite positive digital cutoff below Nyquist.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initAllpassFirstOrderF64(f64FirstOrderState* pstState, double f64CutoffHz,
+                                        double f64SampleTimeSec);
+
+/*!
+ * @fn stepFirstOrderF64
+ * @brief Process one sample with subtractive feedback; failure preserves state and output.
+ * @param[in,out] pstState Initialized state; serialize access and do not modify fields directly.
+ * @param[in] f64Input Finite input sample.
+ * @param[out] pf64Output Filtered result, separate from state storage.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepFirstOrderF64(f64FirstOrderState* pstState, double f64Input, double* pf64Output);
+
+/*!
+ * @fn resetFirstOrderF64
+ * @brief Clear both histories while retaining coefficients.
+ * @param[in,out] pstState Successfully initialized state.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetFirstOrderF64(f64FirstOrderState* pstState);
+
+/*!
+ * @fn seedFirstOrderF64
+ * @brief Set previous input/output values while retaining coefficients; failure preserves state.
+ * @param[in,out] pstState Successfully initialized state.
+ * @param[in] f64Input Finite previous input.
+ * @param[in] f64Output Finite previous output.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS seedFirstOrderF64(f64FirstOrderState* pstState, double f64Input, double f64Output);
+
+/*!
+ * @struct f64BiquadCoefficients
+ * @brief User-supplied numerator and normalized denominator; feedback is subtractive.
+ */
+typedef struct
+{
+    double f64B0; ///< Current-input numerator coefficient.
+    double f64B1; ///< Previous-input numerator coefficient.
+    double f64B2; ///< Second-previous-input numerator coefficient.
+    double f64A1; ///< First denominator coefficient.
+    double f64A2; ///< Second denominator coefficient.
+} f64BiquadCoefficients;
+
+/*!
+ * @struct f64BiquadHistory
+ * @brief Explicit previous samples for a filter warm start.
+ */
+typedef struct
+{
+    double f64Input1;  ///< Previous input.
+    double f64Input2;  ///< Second-previous input.
+    double f64Output1; ///< Previous output.
+    double f64Output2; ///< Second-previous output.
+} f64BiquadHistory;
+
+/*!
+ * @struct f64BiquadState
+ * @brief Normalized direct-form-I coefficients and owned sample histories.
+ */
+typedef struct
+{
+    double f64B0;      ///< Current-input numerator coefficient.
+    double f64B1;      ///< Previous-input numerator coefficient.
+    double f64B2;      ///< Second-previous-input numerator coefficient.
+    double f64A1;      ///< First denominator coefficient, subtracted in the recurrence.
+    double f64A2;      ///< Second denominator coefficient, subtracted in the recurrence.
+    double f64Input1;  ///< Previous input.
+    double f64Input2;  ///< Second-previous input.
+    double f64Output1; ///< Previous output.
+    double f64Output2; ///< Second-previous output.
+} f64BiquadState;
+
+/*!
+ * @fn initLowpassBiquadF64
+ * @brief Design a low-pass biquad and clear history; failure preserves state.
+ * @param[out] pstState Caller-owned object, separate from output storage.
+ * @param[in] f64FrequencyHz Finite positive design frequency below Nyquist.
+ * @param[in] f64Q Finite positive quality factor.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable rounded
+ * coefficients.
+ */
+CONTROL_STATUS initLowpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                    double f64SampleTimeSec);
+
+/*!
+ * @fn initHighpassBiquadF64
+ * @brief Design a high-pass biquad and clear history; failure preserves state.
+ * @param[out] pstState Caller-owned object, separate from output storage.
+ * @param[in] f64FrequencyHz Finite positive design frequency below Nyquist.
+ * @param[in] f64Q Finite positive quality factor.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable rounded
+ * coefficients.
+ */
+CONTROL_STATUS initHighpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                     double f64SampleTimeSec);
+
+/*!
+ * @fn initBandpassBiquadF64
+ * @brief Design a unity-center-gain band-pass biquad and clear history; failure preserves state.
+ * @param[out] pstState Caller-owned object, separate from output storage.
+ * @param[in] f64FrequencyHz Finite positive design frequency below Nyquist.
+ * @param[in] f64Q Finite positive quality factor.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable rounded
+ * coefficients.
+ */
+CONTROL_STATUS initBandpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                     double f64SampleTimeSec);
+
+/*!
+ * @fn initNotchBiquadF64
+ * @brief Design a notch biquad and clear history; failure preserves state.
+ * @param[out] pstState Caller-owned object, separate from output storage.
+ * @param[in] f64FrequencyHz Finite positive design frequency below Nyquist.
+ * @param[in] f64Q Finite positive quality factor.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable rounded
+ * coefficients.
+ */
+CONTROL_STATUS initNotchBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                  double f64SampleTimeSec);
+
+/*!
+ * @fn initAllpassBiquadF64
+ * @brief Design a unity-magnitude all-pass biquad and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f64FrequencyHz Finite positive center frequency below Nyquist.
+ * @param[in] f64Q Finite positive quality factor.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initAllpassBiquadF64(f64BiquadState* pstState, double f64FrequencyHz, double f64Q,
+                                    double f64SampleTimeSec);
+
+/*!
+ * @fn initBandpassEdgesF64
+ * @brief Design a two-pole filter from prewarped half-power edges and clear histories.
+ * @param[out] pstState Caller-owned object; preserved on failure.
+ * @param[in] f64LowerHz Finite positive lower edge.
+ * @param[in] f64UpperHz Finite upper edge, above lower and below Nyquist.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initBandpassEdgesF64(f64BiquadState* pstState, double f64LowerHz, double f64UpperHz,
+                                    double f64SampleTimeSec);
+
+/*!
+ * @fn initBandstopEdgesF64
+ * @brief Design a two-pole filter from prewarped half-power edges and clear histories.
+ * @param[out] pstState Caller-owned object; preserved on failure.
+ * @param[in] f64LowerHz Finite positive lower edge.
+ * @param[in] f64UpperHz Finite upper edge, above lower and below Nyquist.
+ * @param[in] f64SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initBandstopEdgesF64(f64BiquadState* pstState, double f64LowerHz, double f64UpperHz,
+                                    double f64SampleTimeSec);
+
+/*!
+ * @fn initBiquadCoefficientsF64
+ * @brief Copy stable finite coefficients and clear histories; failure preserves state.
+ * @param[in,out] pstState Caller-owned object; update requires successful initialization.
+ * @param[in] pstCoefficients Separate normalized coefficients; all must be finite.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable coefficients.
+ */
+CONTROL_STATUS initBiquadCoefficientsF64(f64BiquadState*              pstState,
+                                         const f64BiquadCoefficients* pstCoefficients);
+
+/*!
+ * @fn updateBiquadCoefficientsF64
+ * @brief Copy stable finite coefficients while retaining all histories; failure preserves state.
+ * @param[in,out] pstState Caller-owned object; update requires successful initialization.
+ * @param[in] pstCoefficients Separate normalized coefficients; all must be finite.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable coefficients.
+ */
+CONTROL_STATUS updateBiquadCoefficientsF64(f64BiquadState*              pstState,
+                                           const f64BiquadCoefficients* pstCoefficients);
+
+/*!
+ * @fn seedBiquadF64
+ * @brief Set finite histories while retaining coefficients; failure preserves state.
+ * @param[in,out] pstState Successfully initialized state.
+ * @param[in] pstHistory Previous input/output values in separate storage.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS seedBiquadF64(f64BiquadState* pstState, const f64BiquadHistory* pstHistory);
+
+/*!
+ * @fn resetBiquadF64
+ * @brief Clear all input/output histories while retaining coefficients.
+ * @param[in,out] pstState Successfully initialized filter.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetBiquadF64(f64BiquadState* pstState);
+
+/*!
+ * @fn stepBiquadF64
+ * @brief Apply y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2 with transactional history updates.
+ * @param[in,out] pstState Initialized filter; no direct modification or concurrent access.
+ * @param[in] f64Input Finite input in the same units as the output.
+ * @param[out] pf64Output Separate output storage; preserved with state on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepBiquadF64(f64BiquadState* pstState, double f64Input, double* pf64Output);
+
+/*!
+ * @struct f64SogiConfig
+ * @brief Fixed SOGI frequency, damping gain, and sample period.
+ */
+typedef struct
+{
+    double f64FrequencyHz;   ///< Positive center frequency below Nyquist.
+    double f64GainK;         ///< Positive dimensionless damping gain.
+    double f64SampleTimeSec; ///< Positive sample period in seconds.
+} f64SogiConfig;
+
+/*!
+ * @struct f64SogiState
+ * @brief Owned configuration, shared input history, and separate output histories.
+ */
+typedef struct
+{
+    f64SogiConfig stConfig;       ///< Configuration copy; do not modify directly.
+    double        f64B0;          ///< In-phase numerator: b0, zero, -b0.
+    double        f64Q0;          ///< Quadrature numerator: q0, 2*q0, q0.
+    double        f64A1;          ///< First normalized denominator coefficient.
+    double        f64A2;          ///< Second normalized denominator coefficient.
+    double        f64Input1;      ///< Previous input.
+    double        f64Input2;      ///< Second-previous input.
+    double        f64InPhase1;    ///< Previous in-phase output.
+    double        f64InPhase2;    ///< Second-previous in-phase output.
+    double        f64Quadrature1; ///< Previous quadrature output.
+    double        f64Quadrature2; ///< Second-previous quadrature output.
+} f64SogiState;
+
+/*!
+ * @struct f64SogiOutput
+ * @brief Signal pair in input units; quadrature lags in-phase by 90 degrees at center.
+ */
+typedef struct
+{
+    double f64InPhase;    ///< Band-pass output; zero steady-state DC gain.
+    double f64Quadrature; ///< Quadrature output; steady-state DC gain is k.
+} f64SogiOutput;
+
+/*!
+ * @fn initSogiF64
+ * @brief Copy configuration, design stable rounded coefficients, and clear histories.
+ * @param[out] pstState Caller-owned state, separate from configuration and output.
+ * @param[in] pstConfig Finite positive frequency, gain, and sample period; frequency below Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR. Failure preserves state.
+ */
+CONTROL_STATUS initSogiF64(f64SogiState* pstState, const f64SogiConfig* pstConfig);
+
+/*!
+ * @fn resetSogiF64
+ * @brief Clear input and both output histories while preserving configuration and coefficients.
+ * @param[in,out] pstState Successfully initialized object.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetSogiF64(f64SogiState* pstState);
+
+/*!
+ * @fn stepSogiF64
+ * @brief Calculate and commit both outputs together; failures preserve state and output.
+ * @param[in,out] pstState Initialized object with serialized access and no direct field
+ * modification.
+ * @param[in] f64Input Finite input sample.
+ * @param[out] pstOutput Signal pair, separate from state storage.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSogiF64(f64SogiState* pstState, double f64Input, f64SogiOutput* pstOutput);
+
+/*!
+ * @fn updateSogiFrequencyF64
+ * @brief Update center frequency and coefficients without clearing sample histories.
+ * @param[in,out] pstState Initialized state with serialized access; all histories remain unchanged.
+ * @param[in] f64FrequencyHz Finite positive center frequency below Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS updateSogiFrequencyF64(f64SogiState* pstState, double f64FrequencyHz);
+
+/*! @struct f64FllConfig
+ * @brief Frequency bounds and non-normalized adaptation; no filter ownership.
+ */
+typedef struct
+{
+    double f64InitialFrequencyHz; ///< Initial estimate within the limits.
+    double f64MinFrequencyHz;     ///< Positive minimum estimate.
+    double f64MaxFrequencyHz;     ///< Maximum estimate below Nyquist.
+    double f64Gamma;              ///< Positive adaptation gain in rad/s^2/pu^2.
+    double f64SampleTimeSec;      ///< Positive detector sample period in seconds.
+    double f64MinAmplitudePu;     ///< Positive amplitude threshold in the detector's scaling.
+} f64FllConfig;
+
+/*! @struct f64FllState
+ * @brief Independent frequency integrator; update through the public API only.
+ */
+typedef struct
+{
+    f64FllConfig stConfig;                ///< Owned configuration copy.
+    double       f64OmegaRadSec;          ///< Bounded angular-frequency state in rad/s.
+    double       f64EstimatedFrequencyHz; ///< Last estimate, retained exactly during low signal.
+} f64FllState;
+
+/*! @struct f64FllOutput
+ * @brief Frequency result with no signal-filter or phase-estimator state.
+ */
+typedef struct
+{
+    double   f64EstimatedFrequencyHz; ///< Frequency for the next detector sample.
+    uint16_t u16AdaptationEnabled;    ///< One when the signal threshold permits adaptation.
+} f64FllOutput;
+
+/*!
+ * @fn initFllF64
+ * @brief Copy validated settings and initialize the angular-frequency integrator.
+ * @param[out] pstState Caller-owned state, separate from configuration and output.
+ * @param[in] pstConfig Finite positive settings, min <= initial <= max < Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS initFllF64(f64FllState* pstState, const f64FllConfig* pstConfig);
+
+/*!
+ * @fn resetFllF64
+ * @brief Restore the configured initial frequency without touching external filters.
+ * @param[in,out] pstState Successfully initialized state.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetFllF64(f64FllState* pstState);
+
+/*!
+ * @fn stepFllF64
+ * @brief Integrate -gamma*errorProduct*Ts when signal power reaches the threshold.
+ * @param[in,out] pstState Initialized state with serialized access and no direct field changes.
+ * @param[in] f64ErrorProductPu2 Finite detector error in pu^2; positive decreases frequency.
+ * @param[in] f64SignalPowerPu2 Finite nonnegative detector signal power in pu^2.
+ * @param[out] pstOutput Separate output storage; failures preserve state and output.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * For lagging SOGI quadrature use (input-inPhase)*quadrature and inPhase^2+quadrature^2.
+ * Multiple axes may supply weighted sums using the same weights for both inputs.
+ * This function does not execute, retune, or reset a signal filter.
+ */
+CONTROL_STATUS stepFllF64(f64FllState* pstState, double f64ErrorProductPu2,
+                          double f64SignalPowerPu2, f64FllOutput* pstOutput);
+
+/*! @struct f64SogiFllConfig
+ * @brief Frequency range and non-normalized adaptation settings; all values finite.
+ */
+typedef struct
+{
+    double f64InitialFrequencyHz; ///< Initial frequency within the inclusive limits.
+    double f64MinFrequencyHz;     ///< Positive minimum frequency.
+    double f64MaxFrequencyHz;     ///< Maximum frequency below Nyquist.
+    double f64GainK;              ///< Positive SOGI damping gain.
+    double f64Gamma;              ///< Positive adaptation gain in rad/s^2/pu^2.
+    double f64SampleTimeSec;      ///< Positive sample period in seconds.
+    double f64MinAmplitudePu;     ///< Positive filtered amplitude threshold for adaptation.
+} f64SogiFllConfig;
+
+/*! @struct f64SogiFllState
+ * @brief Owned configuration, SOGI histories, and clamped angular frequency.
+ */
+typedef struct
+{
+    f64SogiFllConfig stConfig; ///< Configuration copy; do not modify directly.
+    f64SogiState     stSogi;   ///< Signal filter with coefficients for the next sample.
+    f64FllState      stFll;    ///< Owned instance of the independent frequency integrator.
+} f64SogiFllState;
+
+/*! @struct f64SogiFllOutput
+ * @brief Current signal pair and frequency selected for the next sample.
+ */
+typedef struct
+{
+    f64SogiOutput stSignal;                ///< Current in-phase and quadrature signals in pu.
+    double        f64EstimatedFrequencyHz; ///< Limited estimate; not a lock indication.
+    uint16_t      u16AdaptationEnabled; ///< One if adaptation ran, zero if amplitude was too low.
+} f64SogiFllOutput;
+
+/*!
+ * @fn initSogiFllF64
+ * @brief Copy settings, initialize frequency, and clear all signal histories.
+ * @param[out] pstState Caller-owned state, separate from configuration and output.
+ * @param[in] pstConfig Positive settings with min <= initial <= max < Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS initSogiFllF64(f64SogiFllState* pstState, const f64SogiFllConfig* pstConfig);
+
+/*!
+ * @fn resetSogiFllF64
+ * @brief Clear histories and restore the configured initial frequency.
+ * @param[in,out] pstState Successfully initialized state.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS resetSogiFllF64(f64SogiFllState* pstState);
+
+/*!
+ * @fn stepSogiFllF64
+ * @brief Process a pu sample and adapt the next frequency; failures preserve state and output.
+ * @param[in,out] pstState Initialized state; serialize access and do not modify fields.
+ * @param[in] f64InputPu Finite input normalized by the application's reference amplitude.
+ * @param[out] pstOutput Current signals and next frequency, separate from state storage.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSogiFllF64(f64SogiFllState* pstState, double f64InputPu,
+                              f64SogiFllOutput* pstOutput);
+
+#endif // PELIB_ENABLE_F64
+
 #endif // PELIB_FILTER_H
