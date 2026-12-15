@@ -34,10 +34,12 @@ if(BUILD_TESTING)
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()
 
-    set(CONTROL_TESTS limit lpf1 sensor ramp pi)
+    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter)
     foreach(module IN LISTS CONTROL_TESTS)
         add_executable(test_${module} tests/test_${module}.c)
         target_link_libraries(test_${module} PRIVATE pelib::pelib)
+        target_compile_definitions(test_${module} PRIVATE
+            CONTROL_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference")
         add_test(NAME ${module} COMMAND test_${module})
         if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_options(test_${module} PRIVATE -Wall -Wextra -Wpedantic -Werror)
