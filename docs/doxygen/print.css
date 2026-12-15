@@ -1,0 +1,33 @@
+@page {
+    size: A4;
+    margin: 17mm 15mm 18mm;
+    @bottom-left { content: "pelib"; font: 8pt "Noto Sans CJK KR", sans-serif; color: #506070; }
+    @bottom-right { content: counter(page); font: 8pt "Noto Sans CJK KR", sans-serif; }
+}
+body { font: 9pt "Noto Sans CJK KR", sans-serif; line-height: 1.5; color: #152b3c; }
+header { padding: 35mm 0; }
+header h1 { font-size: 24pt; }
+nav, .chapter { break-before: page; }
+nav ul { padding-left: 5mm; columns: 2; font-size: 8pt; }
+.structure { margin-top: 8mm; }
+h1 { font-size: 17pt; bookmark-level: 1; }
+h2 { font-size: 13pt; bookmark-level: 2; }
+h3 { font-size: 10pt; bookmark-level: 3; }
+h1, h2, h3, .memproto { break-after: avoid; }
+p { margin: 2mm 0; }
+a { color: #245d8c; text-decoration: none; }
+img { display: block; max-width: 100%; max-height: 210mm; margin: 3mm auto; }
+table { border-collapse: collapse; width: 100%; font-size: 8pt; table-layout: fixed; }
+th, td { border-bottom: 0.2mm solid #d9e2ea; padding: 1.4mm; overflow-wrap: break-word; }
+th { background: #edf3f8; }
+tr { break-inside: avoid; }
+pre, code { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; overflow-wrap: break-word; }
+pre { white-space: pre-wrap; background: #f3f6f8; padding: 2mm; }
+.memproto { background: #edf3f8; padding: 2mm; }
+.memproto table, .memproto td { width: auto; border: none; padding: 0; font-size: 8pt; }
+.memdoc { margin: 2mm 0 5mm; }
+.memtitle { font-size: 11pt; border-bottom: 0.4mm solid #365b75; }
+dt { font-weight: bold; }
+dd { margin-left: 4mm; }
+
+.memproto table { table-layout: auto; }

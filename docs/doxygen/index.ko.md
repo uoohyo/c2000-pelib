@@ -42,3 +42,5 @@ Debug/Release × F64 ON/OFF × softlib/fpu32/fpu64의 12개 구성 중 하나를
 
 [English](../en/index.html) · [다운로드](../index.html) ·
 [소스와 통합 예제](https://github.com/uoohyo/c2000-pelib)
+
+@ref control_blocks 에서 신호 흐름을, @ref code_relationships 에서 C 상태 소유·의존 관계를 확인하십시오. [PDF 다운로드](../pelib-ko.pdf).

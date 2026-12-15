@@ -10,7 +10,12 @@ rotating SVPWM and third-harmonic injection.
 
 [English API](https://uoohyo.github.io/c2000-pelib/en/) ·
 [한국어 API](https://uoohyo.github.io/c2000-pelib/ko/) ·
-[Downloads and test results](https://uoohyo.github.io/c2000-pelib/)
+[Downloads and test results](https://uoohyo.github.io/c2000-pelib/) ·
+[English PDF](https://uoohyo.github.io/c2000-pelib/pelib-en.pdf) ·
+[한국어 PDF](https://uoohyo.github.io/c2000-pelib/pelib-ko.pdf)
+
+Both language editions include control block diagrams, C state ownership and module
+dependencies. The PDFs contain the same public API contracts and verification results.
 
 The published package contains twelve C28x libraries: Debug/Release × F64 ON/OFF ×
 softlib/fpu32/fpu64. Choose one library matching your application and MCU. See

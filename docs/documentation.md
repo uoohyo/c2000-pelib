@@ -1,14 +1,16 @@
 # Documentation and delivery
 
 The [published site](https://uoohyo.github.io/c2000-pelib/) provides English and
-Korean public API references, same-revision verification results and two downloads:
+Korean public API references, same-revision verification results and these downloads:
 
 - `pelib-package.zip`: twelve C28x libraries (Debug/Release × F64 ON/OFF × softlib/fpu32/fpu64), public headers, JUnit reports,
   build/link logs, maps and revision identity.
-- `pelib-docs.zip`: both offline language editions and the library/result bundle.
+- `pelib-en.pdf` / `pelib-ko.pdf`: printable API references with control blocks, code
+  relationships and verification results.
+- `pelib-docs.zip`: both offline language editions, both PDFs and the library/result bundle.
   Extract it and open `index.html`.
 
-`SHA256SUMS` identifies the two archives. Libraries use C11, EABI, strict
+`SHA256SUMS` identifies both archives and both PDFs. Libraries use C11, EABI, strict
 floating-point semantics. Select one library matching the consumer's F64 definition
 and floating-point support; FPU variants require a compatible MCU. Each variant's
 settings and SHA256 hash are recorded in `manifest.json`.
@@ -43,7 +45,8 @@ python3 tools/collect_results.py build/host --name clang-debug \
 The six configuration names are `gcc-debug`, `gcc-release`, `clang-debug`,
 `clang-release`, `clang-f32` and `clang-sanitize`. To reproduce the complete
 documentation from CI evidence, download all artifacts from one successful run
-of the checked-out revision, then use Doxygen and Python 3.9 or later:
+of the checked-out revision, then use Doxygen 1.9.8, Graphviz, WeasyPrint, Beautiful Soup, Noto CJK fonts,
+Poppler utilities and Python 3.9 or later:
 
 ```sh
 gh run download RUN_ID --dir build/reports
@@ -61,7 +64,8 @@ On macOS, the same documentation environment can run in Docker:
 ```sh
 docker run --rm -v "$PWD:/project" \
     -e DOCUMENTATION_REVISION="$(git rev-parse HEAD)" ubuntu:24.04 sh -c \
-    'apt-get update -qq && apt-get install --no-install-recommends -y doxygen python3 &&
+    'apt-get update -qq && apt-get install --no-install-recommends -y doxygen python3 graphviz weasyprint \
+       python3-bs4 fonts-noto-cjk poppler-utils &&
      cd /project && python3 tools/build_docs.py --reports build/reports \
        --output build/site --revision "$DOCUMENTATION_REVISION"'
 ```
@@ -81,10 +85,34 @@ multiline macro documentation cannot absorb preprocessor directives. The origina
 headers remain unchanged. `OUTPUT_LANGUAGE` translates
 Doxygen's interface; the catalog translates the API prose separately.
 
-Inputs are public headers, a short language-specific introduction and generated
-verification results. Source browsing, private/static implementation extraction,
+Inputs are public headers, language-specific introductions and diagram guides, and
+generated verification results. Source browsing, private/static implementation extraction,
 include graphs, TODO/test-history lists and LaTeX/XML output are disabled. Search,
 file/type navigation and complete public contracts remain available.
 
 References: [Doxygen configuration](https://www.doxygen.nl/manual/config.html),
 [GitHub Pages deployment](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+## Control blocks, relationships and PDF
+
+`docs/doxygen/diagrams/*.dot` describes discrete signal-flow blocks. Graphviz renders
+SVG so diagrams remain scalable in HTML and PDF. `tools/render_diagrams.py` derives
+module include dependencies and embedded state ownership directly from current C
+headers/sources. Filled diamonds denote ownership by value; the library has no
+inheritance. F32 diagrams also represent F64; tests check that their state ownership
+matches. Header/type references connect diagrams to the public API contracts.
+
+`tools/build_pdf.py` reuses the rendered Doxygen content. It includes the introduction,
+control blocks, relationships, verification tables, public files and structures.
+Navigation chrome and repeated declaration tables are omitted. PDF bookmarks and
+internal links connect the remaining content; Noto CJK fonts provide Korean text.
+PDF generation checks the revision, every public function and translated chapter
+text using `pdftotext`. `manifest.json` records PDF filenames/page counts and the
+diagram inventory. CI publishes PDFs as direct downloads and inside the offline ZIP.
+
+After changing a figure, inspect the rendered HTML and PDF at page size, especially
+feedback direction, sample delays, labels and page breaks. Mathematical structure
+is maintained against the implementation; source-derived relationships are rebuilt
+automatically. This documentation does not introduce new numerical algorithms.
+
+Rendering reference: [WeasyPrint PDF and SVG support](https://doc.courtbouillon.org/weasyprint/stable/api_reference.html).

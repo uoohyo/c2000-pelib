@@ -93,14 +93,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - name: Install Doxygen
-        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y doxygen
+      - name: Install documentation tools
+        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y doxygen graphviz weasyprint python3-bs4 fonts-noto-cjk poppler-utils
       - uses: actions/download-artifact@v4
         with:
           path: build/reports
       - name: Build and verify both languages
         run: >-
-          python3 tools/build_docs.py --reports build/reports
+          /usr/bin/python3 tools/build_docs.py --reports build/reports
           --output build/site --revision "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
@@ -109,6 +109,8 @@ jobs:
             build/site/pelib-package.zip
             build/site/pelib-docs.zip
             build/site/SHA256SUMS
+            build/site/pelib-en.pdf
+            build/site/pelib-ko.pdf
           if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

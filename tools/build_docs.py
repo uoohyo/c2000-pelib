@@ -16,6 +16,8 @@ from urllib.parse import unquote, urlsplit
 
 from check_ccs import build_variants, public_functions
 from collect_results import read_tests
+from render_diagrams import render_diagrams
+from build_pdf import build_pdf
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -200,14 +202,20 @@ def main():
         parser.error("Use an empty output directory to avoid publishing stale generated files")
     output.mkdir(parents=True, exist_ok=True)
     work = output.parent / (output.name + "-inputs")
+    diagrams = render_diagrams(work / "diagrams")
+    pdfs = []
     for language, doxygen_language in (("en", "English"), ("ko", "Korean")):
         inputs = work / language
         inputs.mkdir(parents=True, exist_ok=True)
         for header in sorted((ROOT / "include/pelib").glob("*.h")):
             source = rewrite_comments(header.read_text(encoding="utf-8"),
                                       catalog.__getitem__ if language == "ko" else lambda value: value)
+            source = source.replace("\n */", "\n * @see control_blocks\n * @see code_relationships\n */", 1)
             (inputs / header.name).write_text(source, encoding="utf-8")
         shutil.copy2(ROOT / f"docs/doxygen/index.{language}.md", inputs / "index.md")
+        for name in ("blocks", "relationships"):
+            shutil.copy2(ROOT / f"docs/doxygen/{name}.{language}.md", inputs / f"{name}.md")
+        shutil.copytree(work / "diagrams", output / language / "diagrams")
         (inputs / "results.md").write_text(results_page(hosts, ccs, language), encoding="utf-8")
         config = (ROOT / "docs/doxygen/Doxyfile").read_text()
         config += (f'\nINPUT = "{inputs}"\nOUTPUT_DIRECTORY = "{output / language}"\n'
@@ -228,6 +236,9 @@ def main():
     missing = [source for source, translated in catalog.items() if translated not in korean_text]
     if missing:
         raise ValueError(f"Korean descriptions missing from rendered pages: {missing}")
+    for language in ("en", "ko"):
+        pdfs.append(build_pdf(output / language, work / (language + ".tag"),
+                              output / f"pelib-{language}.pdf", language, args.revision))
     offline_download = '<p><a href="pelib-docs.zip">Offline English / 한국어 documentation</a></p>'
     index = ('<!doctype html><html lang="en"><meta charset="utf-8">'
              '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -236,12 +247,16 @@ def main():
              '<a href="ko/index.html" lang="ko">한국어</a></p>'
              f'<p>Commit: <code>{html.escape(args.revision)}</code></p>'
              '<p><a href="pelib-package.zip">Libraries, headers and test results</a></p>'
+             '<p><a href="en/control_blocks.html">Control blocks</a> · '
+             '<a href="ko/control_blocks.html">제어 블록도</a></p>'
+             '<p><a href="pelib-en.pdf">English PDF</a> · '
+             '<a href="pelib-ko.pdf">한국어 PDF</a></p>'
              + offline_download + '</html>')
     (output / "index.html").write_text(index, encoding="utf-8")
     (output / ".nojekyll").touch()
     manifest = {"revision": args.revision,
                 "doxygen": subprocess.check_output(["doxygen", "--version"], text=True).strip(),
-                "translated_descriptions": len(catalog),
+                "translated_descriptions": len(catalog), "diagrams": diagrams, "pdfs": pdfs,
                 "public_functions": len(public_functions()), "host_configurations": sorted(hosts),
                 "target": {key: value for key, value in ccs.items() if key not in ("functions", "variants")},
                 "variants": [{key: value for key, value in variant.items() if key != "functions"}
@@ -275,7 +290,7 @@ def main():
         check_links(Path(temporary))
     (output / "SHA256SUMS").write_text("".join(
         hashlib.sha256((output / name).read_bytes()).hexdigest() + "  " + name + "\n"
-        for name in ("pelib-package.zip", "pelib-docs.zip")))
+        for name in ("pelib-package.zip", "pelib-docs.zip", "pelib-en.pdf", "pelib-ko.pdf")))
     check_links(output)
     print(f"Built English/Korean documentation; translated {len(catalog)} descriptions")
 
