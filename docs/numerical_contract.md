@@ -333,3 +333,29 @@ reproduce with `python3 tools/generate_util_reference.py`.
 `f64RampConfig` and `f64RampState` provide the asymmetric rate limiter in binary64.
 `initRampF64`, `stepRampF64` and `resetRampF64` share the F32 units, zero-history reset,
 nonnegative-rate/positive-period validation and atomic numeric-error contract.
+
+## Line frames and reusable rotations
+
+`f32Line`/`f64Line` store `ab=a-b`, `bc=b-c`, `ca=c-a`. Phase-to-line conversion
+removes common mode. Inverting a line triple returns zero common mode and requires
+`abs(ab/scale + bc/scale + ca/scale) <= 8*epsilon`, where scale is the largest absolute
+line value and epsilon belongs to the selected storage precision; the all-zero triple is valid.
+Two-line conversion takes ab and bc, reconstructs the zero-common-mode phases or stationary
+axes directly, and does not require storage for ca. Unrepresentable results preserve output.
+
+Planar magnitude is `hypot(alpha,beta)` or `hypot(d,q)`. Normalization divides every frame
+component, including zero sequence, by that planar magnitude. It rejects a zero plane.
+Scaled evaluation can normalize a finite vector even when its magnitude exceeds the storage
+range; an unrepresentable normalized zero component still fails.
+
+`parkSinCosF32/F64` and `inverseParkSinCosF32/F64` accept a reusable finite `f32SinCos`/
+`f64SinCos` pair. The matrix pair is a pure rotation and its inverse when the pair has unit
+norm. Arbitrary finite coefficient pairs are accepted as linear transformations. Zero sequence
+passes through unchanged. `parkNegativeF32/F64` rotates by plus theta and its inverse by
+minus theta, sharing the positive-sequence angle reference.
+
+`decoupleRotatingF32/F64` subtracts an externally supplied opposite-frame plane rotated
+by minus `relativeAngle=targetAngle-sourceAngle`. Use +2*theta for the positive frame and
+-2*theta for the negative frame in a dual synchronous-frame construction. The input zero
+sequence is preserved; filtering, history and feedback ordering belong to the composition.
+All existing Clarke/Park operations also have F64 counterparts.

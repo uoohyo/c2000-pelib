@@ -2,15 +2,17 @@
  * @file pelib_frame.c
  * @author uoohyo
  * @date 2026-12-15
- * @brief Checked amplitude-invariant Clarke and Park transforms.
+ * @brief Checked coordinate transforms, magnitudes, normalization and frame decoupling.
  */
 
 // Standard library
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 
 // Library
 #include "pelib/pelib_frame.h"
+#include "pelib/pelib_util.h"
 
 CONTROL_STATUS clarkeF32(const f32ThreePhase* pstInput, f32Stationary* pstOutput)
 {
@@ -96,3 +98,530 @@ CONTROL_STATUS inverseParkF32(const f32Rotating* pstInput, float f32AngleRad,
     *pstOutput = stResult;
     return CONTROL_OK;
 }
+
+CONTROL_STATUS phaseToLineF32(const f32ThreePhase* pstInput, f32Line* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f32A) ||
+        !isfinite(pstInput->f32B) || !isfinite(pstInput->f32C))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Line stResult = {pstInput->f32A - pstInput->f32B, pstInput->f32B - pstInput->f32C,
+                        pstInput->f32C - pstInput->f32A};
+    if (!isfinite(stResult.f32Ab) || !isfinite(stResult.f32Bc) || !isfinite(stResult.f32Ca))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS lineToPhaseF32(const f32Line* pstInput, f32ThreePhase* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f32Ab) ||
+        !isfinite(pstInput->f32Bc) || !isfinite(pstInput->f32Ca))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float f32Scale =
+        fmaxf(fabsf(pstInput->f32Ab), fmaxf(fabsf(pstInput->f32Bc), fabsf(pstInput->f32Ca)));
+    if (f32Scale > 0.0F && fabsf(pstInput->f32Ab / f32Scale + pstInput->f32Bc / f32Scale +
+                                 pstInput->f32Ca / f32Scale) > 8.0F * FLT_EPSILON)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32ThreePhase stResult = {pstInput->f32Ab / 3.0F - pstInput->f32Ca / 3.0F,
+                              pstInput->f32Bc / 3.0F - pstInput->f32Ab / 3.0F,
+                              pstInput->f32Ca / 3.0F - pstInput->f32Bc / 3.0F};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS twoLineToPhaseF32(float f32Ab, float f32Bc, f32ThreePhase* pstOutput)
+{
+    if (pstOutput == NULL || !isfinite(f32Ab) || !isfinite(f32Bc))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32ThreePhase stResult = {2.0F * (f32Ab / 3.0F) + f32Bc / 3.0F, f32Bc / 3.0F - f32Ab / 3.0F,
+                              -f32Ab / 3.0F - 2.0F * (f32Bc / 3.0F)};
+    if (!isfinite(stResult.f32A) || !isfinite(stResult.f32B) || !isfinite(stResult.f32C))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS twoLineToStationaryF32(float f32Ab, float f32Bc, f32Stationary* pstOutput)
+{
+    if (pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32ThreePhase  stPhase;
+    CONTROL_STATUS eStatus = twoLineToPhaseF32(f32Ab, f32Bc, &stPhase);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32Stationary stResult = {stPhase.f32A, CONTROL_INV_SQRT_THREE_F32 * f32Bc, 0.0F};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS magnitudeStationaryF32(const f32Stationary* pstInput, float* pf32Output)
+{
+    if (pstInput == NULL || pf32Output == NULL || !isfinite(pstInput->f32Alpha) ||
+        !isfinite(pstInput->f32Beta) || !isfinite(pstInput->f32Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float f32Magnitude = hypotf(pstInput->f32Alpha, pstInput->f32Beta);
+    if (!isfinite(f32Magnitude))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pf32Output = f32Magnitude;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS normalizeStationaryF32(const f32Stationary* pstInput, f32Stationary* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f32Alpha) ||
+        !isfinite(pstInput->f32Beta) || !isfinite(pstInput->f32Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float f32Scale = fmaxf(fabsf(pstInput->f32Alpha), fabsf(pstInput->f32Beta));
+    if (f32Scale == 0.0F)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float         f32Alpha = pstInput->f32Alpha / f32Scale;
+    float         f32Beta = pstInput->f32Beta / f32Scale;
+    float         f32Magnitude = hypotf(f32Alpha, f32Beta);
+    f32Stationary stResult = {f32Alpha / f32Magnitude, f32Beta / f32Magnitude,
+                              (pstInput->f32Zero / f32Magnitude) / f32Scale};
+    if (!isfinite(stResult.f32Zero))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS magnitudeRotatingF32(const f32Rotating* pstInput, float* pf32Output)
+{
+    if (pstInput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Stationary stPlane = {pstInput->f32D, pstInput->f32Q, pstInput->f32Zero};
+    return magnitudeStationaryF32(&stPlane, pf32Output);
+}
+
+CONTROL_STATUS normalizeRotatingF32(const f32Rotating* pstInput, f32Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Stationary  stPlane = {pstInput->f32D, pstInput->f32Q, pstInput->f32Zero};
+    f32Stationary  stUnit;
+    CONTROL_STATUS eStatus = normalizeStationaryF32(&stPlane, &stUnit);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32Rotating stResult = {stUnit.f32Alpha, stUnit.f32Beta, stUnit.f32Zero};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS parkSinCosF32(const f32Stationary* pstInput, const f32SinCos* pstSinCos,
+                             f32Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstSinCos == NULL || pstOutput == NULL ||
+        !isfinite(pstInput->f32Alpha) || !isfinite(pstInput->f32Beta) ||
+        !isfinite(pstInput->f32Zero) || !isfinite(pstSinCos->f32Sin) ||
+        !isfinite(pstSinCos->f32Cos))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Rotating stResult = {
+        pstInput->f32Alpha * pstSinCos->f32Cos + pstInput->f32Beta * pstSinCos->f32Sin,
+        -pstInput->f32Alpha * pstSinCos->f32Sin + pstInput->f32Beta * pstSinCos->f32Cos,
+        pstInput->f32Zero};
+    if (!isfinite(stResult.f32D) || !isfinite(stResult.f32Q))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS inverseParkSinCosF32(const f32Rotating* pstInput, const f32SinCos* pstSinCos,
+                                    f32Stationary* pstOutput)
+{
+    if (pstInput == NULL || pstSinCos == NULL || pstOutput == NULL || !isfinite(pstInput->f32D) ||
+        !isfinite(pstInput->f32Q) || !isfinite(pstInput->f32Zero) || !isfinite(pstSinCos->f32Sin) ||
+        !isfinite(pstSinCos->f32Cos))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Stationary stResult = {
+        pstInput->f32D * pstSinCos->f32Cos - pstInput->f32Q * pstSinCos->f32Sin,
+        pstInput->f32D * pstSinCos->f32Sin + pstInput->f32Q * pstSinCos->f32Cos, pstInput->f32Zero};
+    if (!isfinite(stResult.f32Alpha) || !isfinite(stResult.f32Beta))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS parkNegativeF32(const f32Stationary* pstInput, float f32AngleRad,
+                               f32Rotating* pstOutput)
+{
+    return parkF32(pstInput, -f32AngleRad, pstOutput);
+}
+
+CONTROL_STATUS inverseParkNegativeF32(const f32Rotating* pstInput, float f32AngleRad,
+                                      f32Stationary* pstOutput)
+{
+    return inverseParkF32(pstInput, -f32AngleRad, pstOutput);
+}
+
+CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotating* pstOpposite,
+                                   float f32RelativeAngleRad, f32Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstOpposite == NULL || pstOutput == NULL || !isfinite(pstInput->f32D) ||
+        !isfinite(pstInput->f32Q) || !isfinite(pstInput->f32Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Stationary  stOppositePlane = {pstOpposite->f32D, pstOpposite->f32Q, pstOpposite->f32Zero};
+    f32Rotating    stLeakage;
+    CONTROL_STATUS eStatus = parkF32(&stOppositePlane, f32RelativeAngleRad, &stLeakage);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32Rotating stResult = {pstInput->f32D - stLeakage.f32D, pstInput->f32Q - stLeakage.f32Q,
+                            pstInput->f32Zero};
+    if (!isfinite(stResult.f32D) || !isfinite(stResult.f32Q))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+#if PELIB_ENABLE_F64
+
+CONTROL_STATUS clarkeF64(const f64ThreePhase* pstInput, f64Stationary* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64A) ||
+        !isfinite(pstInput->f64B) || !isfinite(pstInput->f64C))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Stationary stResult;
+    stResult.f64Alpha =
+        (2.0 / 3.0) * (pstInput->f64A - 0.5 * pstInput->f64B - 0.5 * pstInput->f64C);
+    stResult.f64Beta = 0.5773502691896258 * (pstInput->f64B - pstInput->f64C);
+    stResult.f64Zero = (pstInput->f64A + pstInput->f64B + pstInput->f64C) / 3.0;
+    if (!isfinite(stResult.f64Alpha) || !isfinite(stResult.f64Beta) || !isfinite(stResult.f64Zero))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS inverseClarkeF64(const f64Stationary* pstInput, f64ThreePhase* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64Alpha) ||
+        !isfinite(pstInput->f64Beta) || !isfinite(pstInput->f64Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64ThreePhase stResult;
+    stResult.f64A = pstInput->f64Alpha + pstInput->f64Zero;
+    stResult.f64B =
+        -0.5 * pstInput->f64Alpha + 0.8660254037844386 * pstInput->f64Beta + pstInput->f64Zero;
+    stResult.f64C =
+        -0.5 * pstInput->f64Alpha - 0.8660254037844386 * pstInput->f64Beta + pstInput->f64Zero;
+    if (!isfinite(stResult.f64A) || !isfinite(stResult.f64B) || !isfinite(stResult.f64C))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS parkF64(const f64Stationary* pstInput, double f64AngleRad, f64Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(f64AngleRad) ||
+        !isfinite(pstInput->f64Alpha) || !isfinite(pstInput->f64Beta) ||
+        !isfinite(pstInput->f64Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double      f64Cosine = cos(f64AngleRad);
+    double      f64Sine = sin(f64AngleRad);
+    f64Rotating stResult;
+    stResult.f64D = pstInput->f64Alpha * f64Cosine + pstInput->f64Beta * f64Sine;
+    stResult.f64Q = -pstInput->f64Alpha * f64Sine + pstInput->f64Beta * f64Cosine;
+    stResult.f64Zero = pstInput->f64Zero;
+    if (!isfinite(stResult.f64D) || !isfinite(stResult.f64Q))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS inverseParkF64(const f64Rotating* pstInput, double f64AngleRad,
+                              f64Stationary* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(f64AngleRad) ||
+        !isfinite(pstInput->f64D) || !isfinite(pstInput->f64Q) || !isfinite(pstInput->f64Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double        f64Cosine = cos(f64AngleRad);
+    double        f64Sine = sin(f64AngleRad);
+    f64Stationary stResult;
+    stResult.f64Alpha = pstInput->f64D * f64Cosine - pstInput->f64Q * f64Sine;
+    stResult.f64Beta = pstInput->f64D * f64Sine + pstInput->f64Q * f64Cosine;
+    stResult.f64Zero = pstInput->f64Zero;
+    if (!isfinite(stResult.f64Alpha) || !isfinite(stResult.f64Beta))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS phaseToLineF64(const f64ThreePhase* pstInput, f64Line* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64A) ||
+        !isfinite(pstInput->f64B) || !isfinite(pstInput->f64C))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Line stResult = {pstInput->f64A - pstInput->f64B, pstInput->f64B - pstInput->f64C,
+                        pstInput->f64C - pstInput->f64A};
+    if (!isfinite(stResult.f64Ab) || !isfinite(stResult.f64Bc) || !isfinite(stResult.f64Ca))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS lineToPhaseF64(const f64Line* pstInput, f64ThreePhase* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64Ab) ||
+        !isfinite(pstInput->f64Bc) || !isfinite(pstInput->f64Ca))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64Scale =
+        fmax(fabs(pstInput->f64Ab), fmax(fabs(pstInput->f64Bc), fabs(pstInput->f64Ca)));
+    if (f64Scale > 0.0 && fabs(pstInput->f64Ab / f64Scale + pstInput->f64Bc / f64Scale +
+                               pstInput->f64Ca / f64Scale) > 8.0 * DBL_EPSILON)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64ThreePhase stResult = {pstInput->f64Ab / 3.0 - pstInput->f64Ca / 3.0,
+                              pstInput->f64Bc / 3.0 - pstInput->f64Ab / 3.0,
+                              pstInput->f64Ca / 3.0 - pstInput->f64Bc / 3.0};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS twoLineToPhaseF64(double f64Ab, double f64Bc, f64ThreePhase* pstOutput)
+{
+    if (pstOutput == NULL || !isfinite(f64Ab) || !isfinite(f64Bc))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64ThreePhase stResult = {2.0 * (f64Ab / 3.0) + f64Bc / 3.0, f64Bc / 3.0 - f64Ab / 3.0,
+                              -f64Ab / 3.0 - 2.0 * (f64Bc / 3.0)};
+    if (!isfinite(stResult.f64A) || !isfinite(stResult.f64B) || !isfinite(stResult.f64C))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS twoLineToStationaryF64(double f64Ab, double f64Bc, f64Stationary* pstOutput)
+{
+    if (pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64ThreePhase  stPhase;
+    CONTROL_STATUS eStatus = twoLineToPhaseF64(f64Ab, f64Bc, &stPhase);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64Stationary stResult = {stPhase.f64A, CONTROL_INV_SQRT_THREE_F64 * f64Bc, 0.0};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS magnitudeStationaryF64(const f64Stationary* pstInput, double* pf64Output)
+{
+    if (pstInput == NULL || pf64Output == NULL || !isfinite(pstInput->f64Alpha) ||
+        !isfinite(pstInput->f64Beta) || !isfinite(pstInput->f64Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64Magnitude = hypot(pstInput->f64Alpha, pstInput->f64Beta);
+    if (!isfinite(f64Magnitude))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pf64Output = f64Magnitude;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS normalizeStationaryF64(const f64Stationary* pstInput, f64Stationary* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64Alpha) ||
+        !isfinite(pstInput->f64Beta) || !isfinite(pstInput->f64Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64Scale = fmax(fabs(pstInput->f64Alpha), fabs(pstInput->f64Beta));
+    if (f64Scale == 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double        f64Alpha = pstInput->f64Alpha / f64Scale;
+    double        f64Beta = pstInput->f64Beta / f64Scale;
+    double        f64Magnitude = hypot(f64Alpha, f64Beta);
+    f64Stationary stResult = {f64Alpha / f64Magnitude, f64Beta / f64Magnitude,
+                              (pstInput->f64Zero / f64Magnitude) / f64Scale};
+    if (!isfinite(stResult.f64Zero))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS magnitudeRotatingF64(const f64Rotating* pstInput, double* pf64Output)
+{
+    if (pstInput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Stationary stPlane = {pstInput->f64D, pstInput->f64Q, pstInput->f64Zero};
+    return magnitudeStationaryF64(&stPlane, pf64Output);
+}
+
+CONTROL_STATUS normalizeRotatingF64(const f64Rotating* pstInput, f64Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Stationary  stPlane = {pstInput->f64D, pstInput->f64Q, pstInput->f64Zero};
+    f64Stationary  stUnit;
+    CONTROL_STATUS eStatus = normalizeStationaryF64(&stPlane, &stUnit);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64Rotating stResult = {stUnit.f64Alpha, stUnit.f64Beta, stUnit.f64Zero};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS parkSinCosF64(const f64Stationary* pstInput, const f64SinCos* pstSinCos,
+                             f64Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstSinCos == NULL || pstOutput == NULL ||
+        !isfinite(pstInput->f64Alpha) || !isfinite(pstInput->f64Beta) ||
+        !isfinite(pstInput->f64Zero) || !isfinite(pstSinCos->f64Sin) ||
+        !isfinite(pstSinCos->f64Cos))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Rotating stResult = {
+        pstInput->f64Alpha * pstSinCos->f64Cos + pstInput->f64Beta * pstSinCos->f64Sin,
+        -pstInput->f64Alpha * pstSinCos->f64Sin + pstInput->f64Beta * pstSinCos->f64Cos,
+        pstInput->f64Zero};
+    if (!isfinite(stResult.f64D) || !isfinite(stResult.f64Q))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS inverseParkSinCosF64(const f64Rotating* pstInput, const f64SinCos* pstSinCos,
+                                    f64Stationary* pstOutput)
+{
+    if (pstInput == NULL || pstSinCos == NULL || pstOutput == NULL || !isfinite(pstInput->f64D) ||
+        !isfinite(pstInput->f64Q) || !isfinite(pstInput->f64Zero) || !isfinite(pstSinCos->f64Sin) ||
+        !isfinite(pstSinCos->f64Cos))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Stationary stResult = {
+        pstInput->f64D * pstSinCos->f64Cos - pstInput->f64Q * pstSinCos->f64Sin,
+        pstInput->f64D * pstSinCos->f64Sin + pstInput->f64Q * pstSinCos->f64Cos, pstInput->f64Zero};
+    if (!isfinite(stResult.f64Alpha) || !isfinite(stResult.f64Beta))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS parkNegativeF64(const f64Stationary* pstInput, double f64AngleRad,
+                               f64Rotating* pstOutput)
+{
+    return parkF64(pstInput, -f64AngleRad, pstOutput);
+}
+
+CONTROL_STATUS inverseParkNegativeF64(const f64Rotating* pstInput, double f64AngleRad,
+                                      f64Stationary* pstOutput)
+{
+    return inverseParkF64(pstInput, -f64AngleRad, pstOutput);
+}
+
+CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotating* pstOpposite,
+                                   double f64RelativeAngleRad, f64Rotating* pstOutput)
+{
+    if (pstInput == NULL || pstOpposite == NULL || pstOutput == NULL || !isfinite(pstInput->f64D) ||
+        !isfinite(pstInput->f64Q) || !isfinite(pstInput->f64Zero))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Stationary  stOppositePlane = {pstOpposite->f64D, pstOpposite->f64Q, pstOpposite->f64Zero};
+    f64Rotating    stLeakage;
+    CONTROL_STATUS eStatus = parkF64(&stOppositePlane, f64RelativeAngleRad, &stLeakage);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64Rotating stResult = {pstInput->f64D - stLeakage.f64D, pstInput->f64Q - stLeakage.f64Q,
+                            pstInput->f64Zero};
+    if (!isfinite(stResult.f64D) || !isfinite(stResult.f64Q))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+#endif // PELIB_ENABLE_F64
