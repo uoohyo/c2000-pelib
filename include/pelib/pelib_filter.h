@@ -128,6 +128,31 @@ CONTROL_STATUS resetFirstOrderF32(f32FirstOrderState* pstState);
 CONTROL_STATUS seedFirstOrderF32(f32FirstOrderState* pstState, float f32Input, float f32Output);
 
 /*!
+ * @struct f32BiquadCoefficients
+ * @brief User-supplied numerator and normalized denominator; feedback is subtractive.
+ */
+typedef struct
+{
+    float f32B0; ///< Current-input numerator coefficient.
+    float f32B1; ///< Previous-input numerator coefficient.
+    float f32B2; ///< Second-previous-input numerator coefficient.
+    float f32A1; ///< First denominator coefficient.
+    float f32A2; ///< Second denominator coefficient.
+} f32BiquadCoefficients;
+
+/*!
+ * @struct f32BiquadHistory
+ * @brief Explicit previous samples for a filter warm start.
+ */
+typedef struct
+{
+    float f32Input1;  ///< Previous input.
+    float f32Input2;  ///< Second-previous input.
+    float f32Output1; ///< Previous output.
+    float f32Output2; ///< Second-previous output.
+} f32BiquadHistory;
+
+/*!
  * @struct f32BiquadState
  * @brief Normalized direct-form-I coefficients and owned sample histories.
  */
@@ -207,6 +232,59 @@ CONTROL_STATUS initNotchBiquadF32(f32BiquadState* pstState, float f32FrequencyHz
  */
 CONTROL_STATUS initAllpassBiquadF32(f32BiquadState* pstState, float f32FrequencyHz, float f32Q,
                                     float f32SampleTimeSec);
+
+/*!
+ * @fn initBandpassEdgesF32
+ * @brief Design a two-pole filter from prewarped half-power edges and clear histories.
+ * @param[out] pstState Caller-owned object; preserved on failure.
+ * @param[in] f32LowerHz Finite positive lower edge.
+ * @param[in] f32UpperHz Finite upper edge, above lower and below Nyquist.
+ * @param[in] f32SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initBandpassEdgesF32(f32BiquadState* pstState, float f32LowerHz, float f32UpperHz,
+                                    float f32SampleTimeSec);
+
+/*!
+ * @fn initBandstopEdgesF32
+ * @brief Design a two-pole filter from prewarped half-power edges and clear histories.
+ * @param[out] pstState Caller-owned object; preserved on failure.
+ * @param[in] f32LowerHz Finite positive lower edge.
+ * @param[in] f32UpperHz Finite upper edge, above lower and below Nyquist.
+ * @param[in] f32SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initBandstopEdgesF32(f32BiquadState* pstState, float f32LowerHz, float f32UpperHz,
+                                    float f32SampleTimeSec);
+
+/*!
+ * @fn initBiquadCoefficientsF32
+ * @brief Copy stable finite coefficients and clear histories; failure preserves state.
+ * @param[in,out] pstState Caller-owned object; update requires successful initialization.
+ * @param[in] pstCoefficients Separate normalized coefficients; all must be finite.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable coefficients.
+ */
+CONTROL_STATUS initBiquadCoefficientsF32(f32BiquadState*              pstState,
+                                         const f32BiquadCoefficients* pstCoefficients);
+
+/*!
+ * @fn updateBiquadCoefficientsF32
+ * @brief Copy stable finite coefficients while retaining all histories; failure preserves state.
+ * @param[in,out] pstState Caller-owned object; update requires successful initialization.
+ * @param[in] pstCoefficients Separate normalized coefficients; all must be finite.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unstable coefficients.
+ */
+CONTROL_STATUS updateBiquadCoefficientsF32(f32BiquadState*              pstState,
+                                           const f32BiquadCoefficients* pstCoefficients);
+
+/*!
+ * @fn seedBiquadF32
+ * @brief Set finite histories while retaining coefficients; failure preserves state.
+ * @param[in,out] pstState Successfully initialized state.
+ * @param[in] pstHistory Previous input/output values in separate storage.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS seedBiquadF32(f32BiquadState* pstState, const f32BiquadHistory* pstHistory);
 
 /*!
  * @fn resetBiquadF32

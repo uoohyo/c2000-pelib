@@ -38,7 +38,7 @@ if(BUILD_TESTING)
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()
 
-    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter sogi fll sogi_fll frame precision first_order)
+    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter sogi fll sogi_fll frame precision first_order biquad_design)
     foreach(module IN LISTS CONTROL_TESTS)
         add_executable(test_${module} tests/test_${module}.c)
         target_link_libraries(test_${module} PRIVATE pelib::pelib)

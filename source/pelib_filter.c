@@ -263,6 +263,104 @@ CONTROL_STATUS initAllpassBiquadF32(f32BiquadState* pstState, float f32Frequency
     return initBiquadF32(pstState, f32FrequencyHz, f32Q, f32SampleTimeSec, BIQUAD_ALLPASS);
 }
 
+CONTROL_STATUS updateBiquadCoefficientsF32(f32BiquadState*              pstState,
+                                           const f32BiquadCoefficients* pstCoefficients)
+{
+    if (pstState == NULL || pstCoefficients == NULL || !isfinite(pstCoefficients->f32B0) ||
+        !isfinite(pstCoefficients->f32B1) || !isfinite(pstCoefficients->f32B2) ||
+        !isfinite(pstCoefficients->f32A1) || !isfinite(pstCoefficients->f32A2))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    if (fabsf(pstCoefficients->f32A2) >= 1.0F ||
+        1.0 + (double)pstCoefficients->f32A1 + pstCoefficients->f32A2 <= 0.0 ||
+        1.0 - (double)pstCoefficients->f32A1 + pstCoefficients->f32A2 <= 0.0)
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    pstState->f32B0 = pstCoefficients->f32B0;
+    pstState->f32B1 = pstCoefficients->f32B1;
+    pstState->f32B2 = pstCoefficients->f32B2;
+    pstState->f32A1 = pstCoefficients->f32A1;
+    pstState->f32A2 = pstCoefficients->f32A2;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initBiquadCoefficientsF32(f32BiquadState*              pstState,
+                                         const f32BiquadCoefficients* pstCoefficients)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32BiquadState stCandidate = {0};
+    CONTROL_STATUS eStatus = updateBiquadCoefficientsF32(&stCandidate, pstCoefficients);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS seedBiquadF32(f32BiquadState* pstState, const f32BiquadHistory* pstHistory)
+{
+    if (pstState == NULL || pstHistory == NULL || !isfinite(pstHistory->f32Input1) ||
+        !isfinite(pstHistory->f32Input2) || !isfinite(pstHistory->f32Output1) ||
+        !isfinite(pstHistory->f32Output2))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f32Input1 = pstHistory->f32Input1;
+    pstState->f32Input2 = pstHistory->f32Input2;
+    pstState->f32Output1 = pstHistory->f32Output1;
+    pstState->f32Output2 = pstHistory->f32Output2;
+    return CONTROL_OK;
+}
+
+static CONTROL_STATUS initBandEdgesF32(f32BiquadState* pstState, float f32LowerHz, float f32UpperHz,
+                                       float f32SampleTimeSec, BIQUAD_KIND eKind)
+{
+    if (pstState == NULL || !isfinite(f32LowerHz) || !isfinite(f32UpperHz) ||
+        !isfinite(f32SampleTimeSec) || f32LowerHz <= 0.0F || f32LowerHz >= f32UpperHz ||
+        f32SampleTimeSec <= 0.0F || (double)f32UpperHz * f32SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double                f64Lower = tan(3.141592653589793 * (double)f32LowerHz * f32SampleTimeSec);
+    double                f64Upper = tan(3.141592653589793 * (double)f32UpperHz * f32SampleTimeSec);
+    double                f64Product = f64Lower * f64Upper;
+    double                f64Width = f64Upper - f64Lower;
+    double                f64Denominator = 1.0 + f64Width + f64Product;
+    f32BiquadCoefficients stCoefficients = {0};
+    stCoefficients.f32A1 = (float)(2.0 * (f64Product - 1.0) / f64Denominator);
+    stCoefficients.f32A2 = (float)((1.0 - f64Width + f64Product) / f64Denominator);
+    if (eKind == BIQUAD_BANDPASS)
+    {
+        stCoefficients.f32B0 = (float)(f64Width / f64Denominator);
+        stCoefficients.f32B2 = -stCoefficients.f32B0;
+    }
+    else
+    {
+        stCoefficients.f32B0 = (float)((1.0 + f64Product) / f64Denominator);
+        stCoefficients.f32B1 = stCoefficients.f32A1;
+        stCoefficients.f32B2 = stCoefficients.f32B0;
+    }
+    return initBiquadCoefficientsF32(pstState, &stCoefficients);
+}
+
+CONTROL_STATUS initBandpassEdgesF32(f32BiquadState* pstState, float f32LowerHz, float f32UpperHz,
+                                    float f32SampleTimeSec)
+{
+    return initBandEdgesF32(pstState, f32LowerHz, f32UpperHz, f32SampleTimeSec, BIQUAD_BANDPASS);
+}
+
+CONTROL_STATUS initBandstopEdgesF32(f32BiquadState* pstState, float f32LowerHz, float f32UpperHz,
+                                    float f32SampleTimeSec)
+{
+    return initBandEdgesF32(pstState, f32LowerHz, f32UpperHz, f32SampleTimeSec, BIQUAD_NOTCH);
+}
+
 CONTROL_STATUS resetBiquadF32(f32BiquadState* pstState)
 {
     if (pstState == NULL)

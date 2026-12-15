@@ -182,3 +182,18 @@ Both APFs have unit magnitude and frequency-dependent phase. Quarter-sample-rate
 one-sample delay; APF2 at that frequency with Q=0.5 is a two-sample delay. Independent
 analog-response tests cover DC, cutoff, intermediate frequencies and Nyquist, checking signed
 sample outputs after settling with a 5e-6 absolute F32 budget.
+
+## Band edges and custom biquads
+
+`initBandpassEdgesF32` and `initBandstopEdgesF32` accept ordered positive half-power edges
+below Nyquist. With `l=tan(pi*lower*Ts)`, `u=tan(pi*upper*Ts)`, `p=l*u`, `w=u-l`, and
+`d=1+w+p`, the denominator coefficients are `a1=2*(p-1)/d`, `a2=(1-w+p)/d`.
+BPF numerator is `[w/d,0,-w/d]`; band-stop numerator is `[(1+p)/d,a1,(1+p)/d]`.
+The digital center is `atan(sqrt(p))/(pi*Ts)`. Both edges have magnitude `1/sqrt(2)`;
+BPF center gain is one and band-stop center gain is zero. Center/Q constructors remain available.
+
+`initBiquadCoefficientsF32` accepts explicit normalized finite coefficients and clears histories.
+`updateBiquadCoefficientsF32` preserves every history sample. Both reject a denominator failing
+the stored-coefficient stability checks with `CONTROL_NUMERIC_ERROR`; nonfinite coefficients
+are invalid arguments. `seedBiquadF32` supplies all four finite history values. Coefficient
+updates and seeding use separate input storage and preserve the entire state on failure.
