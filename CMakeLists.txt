@@ -14,6 +14,7 @@ add_library(pelib STATIC
     source/control_pi.c
     source/control_sogi.c
     source/control_sogi_fll.c
+    source/control_frame.c
 )
 add_library(pelib::pelib ALIAS pelib)
 target_include_directories(pelib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -29,14 +30,14 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-    foreach(header IN ITEMS control_status control_limit control_filter control_sensor control_ramp control_pi control_sogi control_sogi_fll)
+    foreach(header IN ITEMS control_status control_limit control_filter control_sensor control_ramp control_pi control_sogi control_sogi_fll control_frame)
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c"
             "#include \"control/${header}.h\"\n#include \"control/${header}.h\"\n")
         add_library(${header}_header OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c")
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()
 
-    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter sogi sogi_fll)
+    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter sogi sogi_fll frame)
     foreach(module IN LISTS CONTROL_TESTS)
         add_executable(test_${module} tests/test_${module}.c)
         target_link_libraries(test_${module} PRIVATE pelib::pelib)
