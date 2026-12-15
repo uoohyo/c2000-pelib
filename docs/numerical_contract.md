@@ -245,3 +245,20 @@ Word acquisition, channel order, readiness, pin timing and SPI errors belong to 
 The decoder uses explicit masks/shifts and does not depend on compiler bit-field layout.
 
 Controller declarations are provided by `pelib/pelib_pid.h`; simple PI keeps its documented configuration and update equations.
+
+## Independent controller terms
+
+`computePTermF32/F64` is stateless and computes a finite signed gain times error. Integral
+terms implement `I += Ki*Ts*error` with independently configured finite ordered bounds.
+Initialization/reset selects zero clamped to those bounds, including bounds excluding zero.
+`seedITermF32/F64` accepts only finite in-range seeds. Numerical overflow is an error
+before saturation, preserving the state and result.
+
+Derivative terms implement `Kd*(input-previous)/Ts`; `Kd` is a physical derivative gain
+and `Ts` is mandatory and positive. To express a per-sample difference gain, multiply it
+by Ts when configuring Kd. The input may be error or negative measurement. Optional
+exponential low-pass filtering uses `pelib_filter`; disabled filter cutoff is ignored.
+Initialization/reset clears the previous input and filter history; `seedDTermF32/F64`
+sets a finite previous input and clears filter history, avoiding the initial derivative kick.
+Zero Kd yields a zero unfiltered derivative while updating previous input. Signed and zero
+gains are supported. Every failed term call preserves its state and separate output storage.
