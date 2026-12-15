@@ -12,6 +12,7 @@
 
 // Library
 #include "pelib/pelib_frame.h"
+#include "pelib/pelib_limit.h"
 #include "pelib/pelib_util.h"
 
 CONTROL_STATUS clarkeF32(const f32ThreePhase* pstInput, f32Stationary* pstOutput)
@@ -318,6 +319,106 @@ CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotatin
     return CONTROL_OK;
 }
 
+CONTROL_STATUS stepAngleF32(const f32Angle* pstInput, float f32SampleTimeSec, f32Angle* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f32Rad) ||
+        !isfinite(pstInput->f32RadPerSec) || !isfinite(f32SampleTimeSec) ||
+        f32SampleTimeSec <= 0.0F)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float f32Increment = pstInput->f32RadPerSec * f32SampleTimeSec;
+    if (!isfinite(f32Increment))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    float f32Sum =
+        fmodf(pstInput->f32Rad, CONTROL_TWO_PI_F32) + fmodf(f32Increment, CONTROL_TWO_PI_F32);
+    f32Angle       stResult = {0.0F, pstInput->f32RadPerSec};
+    CONTROL_STATUS eStatus = wrapF32(f32Sum, 0.0F, CONTROL_TWO_PI_F32, &stResult.f32Rad);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS compensateAngleF32(const f32Angle* pstInput, float f32SpeedCorrectionRadSec,
+                                  float f32AngleCorrectionRad, f32Angle* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f32Rad) ||
+        !isfinite(pstInput->f32RadPerSec) || !isfinite(f32SpeedCorrectionRadSec) ||
+        !isfinite(f32AngleCorrectionRad))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Angle stResult = {0.0F, pstInput->f32RadPerSec + f32SpeedCorrectionRadSec};
+    if (!isfinite(stResult.f32RadPerSec))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    float f32Sum = fmodf(pstInput->f32Rad, CONTROL_TWO_PI_F32) +
+                   fmodf(f32AngleCorrectionRad, CONTROL_TWO_PI_F32);
+    CONTROL_STATUS eStatus = wrapF32(f32Sum, 0.0F, CONTROL_TWO_PI_F32, &stResult.f32Rad);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS foldAngleHalfRangeF32(const f32Angle* pstInput, f32Angle* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f32Rad) ||
+        !isfinite(pstInput->f32RadPerSec))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32Angle       stResult = {0.0F, pstInput->f32RadPerSec};
+    CONTROL_STATUS eStatus = wrapF32(pstInput->f32Rad, 0.0F, CONTROL_PI_F32, &stResult.f32Rad);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS trigonometricF32(float f32AngleRad, f32SinCos* pstOutput)
+{
+    if (pstOutput == NULL || !isfinite(f32AngleRad))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SinCos stResult = {sinf(f32AngleRad), cosf(f32AngleRad)};
+    if (!isfinite(stResult.f32Sin) || !isfinite(stResult.f32Cos))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS trigonometricDoubleAngleF32(float f32AngleRad, f32SinCos* pstOutput)
+{
+    if (pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SinCos      stPair;
+    CONTROL_STATUS eStatus = trigonometricF32(f32AngleRad, &stPair);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32SinCos stResult = {2.0F * stPair.f32Sin * stPair.f32Cos,
+                          stPair.f32Cos * stPair.f32Cos - stPair.f32Sin * stPair.f32Sin};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS clarkeF64(const f64ThreePhase* pstInput, f64Stationary* pstOutput)
@@ -620,6 +721,105 @@ CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotatin
     {
         return CONTROL_NUMERIC_ERROR;
     }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS stepAngleF64(const f64Angle* pstInput, double f64SampleTimeSec, f64Angle* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64Rad) ||
+        !isfinite(pstInput->f64RadPerSec) || !isfinite(f64SampleTimeSec) || f64SampleTimeSec <= 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double f64Increment = pstInput->f64RadPerSec * f64SampleTimeSec;
+    if (!isfinite(f64Increment))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    double f64Sum =
+        fmod(pstInput->f64Rad, CONTROL_TWO_PI_F64) + fmod(f64Increment, CONTROL_TWO_PI_F64);
+    f64Angle       stResult = {0.0, pstInput->f64RadPerSec};
+    CONTROL_STATUS eStatus = wrapF64(f64Sum, 0.0, CONTROL_TWO_PI_F64, &stResult.f64Rad);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS compensateAngleF64(const f64Angle* pstInput, double f64SpeedCorrectionRadSec,
+                                  double f64AngleCorrectionRad, f64Angle* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64Rad) ||
+        !isfinite(pstInput->f64RadPerSec) || !isfinite(f64SpeedCorrectionRadSec) ||
+        !isfinite(f64AngleCorrectionRad))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Angle stResult = {0.0, pstInput->f64RadPerSec + f64SpeedCorrectionRadSec};
+    if (!isfinite(stResult.f64RadPerSec))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    double f64Sum = fmod(pstInput->f64Rad, CONTROL_TWO_PI_F64) +
+                    fmod(f64AngleCorrectionRad, CONTROL_TWO_PI_F64);
+    CONTROL_STATUS eStatus = wrapF64(f64Sum, 0.0, CONTROL_TWO_PI_F64, &stResult.f64Rad);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS foldAngleHalfRangeF64(const f64Angle* pstInput, f64Angle* pstOutput)
+{
+    if (pstInput == NULL || pstOutput == NULL || !isfinite(pstInput->f64Rad) ||
+        !isfinite(pstInput->f64RadPerSec))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64Angle       stResult = {0.0, pstInput->f64RadPerSec};
+    CONTROL_STATUS eStatus = wrapF64(pstInput->f64Rad, 0.0, CONTROL_PI_F64, &stResult.f64Rad);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS trigonometricF64(double f64AngleRad, f64SinCos* pstOutput)
+{
+    if (pstOutput == NULL || !isfinite(f64AngleRad))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SinCos stResult = {sin(f64AngleRad), cos(f64AngleRad)};
+    if (!isfinite(stResult.f64Sin) || !isfinite(stResult.f64Cos))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS trigonometricDoubleAngleF64(double f64AngleRad, f64SinCos* pstOutput)
+{
+    if (pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SinCos      stPair;
+    CONTROL_STATUS eStatus = trigonometricF64(f64AngleRad, &stPair);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64SinCos stResult = {2.0 * stPair.f64Sin * stPair.f64Cos,
+                          stPair.f64Cos * stPair.f64Cos - stPair.f64Sin * stPair.f64Sin};
     *pstOutput = stResult;
     return CONTROL_OK;
 }

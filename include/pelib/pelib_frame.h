@@ -234,6 +234,64 @@ CONTROL_STATUS inverseParkNegativeF32(const f32Rotating* pstInput, float f32Angl
 CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotating* pstOpposite,
                                    float f32RelativeAngleRad, f32Rotating* pstOutput);
 
+/*! @struct f32Angle
+ * @brief Phase angle and angular speed; {0} is a valid stationary zero-angle value.
+ */
+typedef struct
+{
+    float f32Rad;       ///< Finite angle in radians.
+    float f32RadPerSec; ///< Finite signed angular speed in radians per second.
+} f32Angle;
+
+/*!
+ * @fn stepAngleF32
+ * @brief Advance by omega*Ts and wrap into [0,2*pi); angular speed is unchanged.
+ * @param[in] pstInput Finite angle and angular speed.
+ * @param[in] f32SampleTimeSec Finite positive sample period.
+ * @param[out] pstOutput Separate angle value, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepAngleF32(const f32Angle* pstInput, float f32SampleTimeSec, f32Angle* pstOutput);
+
+/*!
+ * @fn compensateAngleF32
+ * @brief Add speed and phase corrections, wrapping the corrected phase into [0,2*pi).
+ * @param[in] pstInput Finite angle and angular speed.
+ * @param[in] f32SpeedCorrectionRadSec Finite additive angular-speed correction.
+ * @param[in] f32AngleCorrectionRad Finite additive phase correction.
+ * @param[out] pstOutput Separate angle value, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS compensateAngleF32(const f32Angle* pstInput, float f32SpeedCorrectionRadSec,
+                                  float f32AngleCorrectionRad, f32Angle* pstOutput);
+
+/*!
+ * @fn foldAngleHalfRangeF32
+ * @brief Fold angle modulo pi into [0,pi); angular speed is unchanged.
+ * @param[in] pstInput Finite angle and angular speed.
+ * @param[out] pstOutput Separate angle value, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS foldAngleHalfRangeF32(const f32Angle* pstInput, f32Angle* pstOutput);
+
+/*!
+ * @fn trigonometricF32
+ * @brief Compute a reusable sine/cosine pair for the supplied angle.
+ * @param[in] f32AngleRad Finite angle in radians; argument reduction follows the math library.
+ * @param[out] pstOutput Separate sine/cosine pair, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS trigonometricF32(float f32AngleRad, f32SinCos* pstOutput);
+
+/*!
+ * @fn trigonometricDoubleAngleF32
+ * @brief Compute sin(2*angle) and cos(2*angle) without overflowing twice the input angle.
+ * @param[in] f32AngleRad Finite angle in radians.
+ * @param[out] pstOutput Separate sine/cosine pair, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS trigonometricDoubleAngleF32(float f32AngleRad, f32SinCos* pstOutput);
+
 #if PELIB_ENABLE_F64
 
 /*! @struct f64ThreePhase
@@ -458,6 +516,64 @@ CONTROL_STATUS inverseParkNegativeF64(const f64Rotating* pstInput, double f64Ang
  */
 CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotating* pstOpposite,
                                    double f64RelativeAngleRad, f64Rotating* pstOutput);
+
+/*! @struct f64Angle
+ * @brief Phase angle and angular speed; {0} is a valid stationary zero-angle value.
+ */
+typedef struct
+{
+    double f64Rad;       ///< Finite angle in radians.
+    double f64RadPerSec; ///< Finite signed angular speed in radians per second.
+} f64Angle;
+
+/*!
+ * @fn stepAngleF64
+ * @brief Advance by omega*Ts and wrap into [0,2*pi); angular speed is unchanged.
+ * @param[in] pstInput Finite angle and angular speed.
+ * @param[in] f64SampleTimeSec Finite positive sample period.
+ * @param[out] pstOutput Separate angle value, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepAngleF64(const f64Angle* pstInput, double f64SampleTimeSec, f64Angle* pstOutput);
+
+/*!
+ * @fn compensateAngleF64
+ * @brief Add speed and phase corrections, wrapping the corrected phase into [0,2*pi).
+ * @param[in] pstInput Finite angle and angular speed.
+ * @param[in] f64SpeedCorrectionRadSec Finite additive angular-speed correction.
+ * @param[in] f64AngleCorrectionRad Finite additive phase correction.
+ * @param[out] pstOutput Separate angle value, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS compensateAngleF64(const f64Angle* pstInput, double f64SpeedCorrectionRadSec,
+                                  double f64AngleCorrectionRad, f64Angle* pstOutput);
+
+/*!
+ * @fn foldAngleHalfRangeF64
+ * @brief Fold angle modulo pi into [0,pi); angular speed is unchanged.
+ * @param[in] pstInput Finite angle and angular speed.
+ * @param[out] pstOutput Separate angle value, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS foldAngleHalfRangeF64(const f64Angle* pstInput, f64Angle* pstOutput);
+
+/*!
+ * @fn trigonometricF64
+ * @brief Compute a reusable sine/cosine pair for the supplied angle.
+ * @param[in] f64AngleRad Finite angle in radians; argument reduction follows the math library.
+ * @param[out] pstOutput Separate sine/cosine pair, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS trigonometricF64(double f64AngleRad, f64SinCos* pstOutput);
+
+/*!
+ * @fn trigonometricDoubleAngleF64
+ * @brief Compute sin(2*angle) and cos(2*angle) without overflowing twice the input angle.
+ * @param[in] f64AngleRad Finite angle in radians.
+ * @param[out] pstOutput Separate sine/cosine pair, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS trigonometricDoubleAngleF64(double f64AngleRad, f64SinCos* pstOutput);
 
 #endif // PELIB_ENABLE_F64
 

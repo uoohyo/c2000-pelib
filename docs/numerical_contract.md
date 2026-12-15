@@ -359,3 +359,23 @@ by minus `relativeAngle=targetAngle-sourceAngle`. Use +2*theta for the positive 
 -2*theta for the negative frame in a dual synchronous-frame construction. The input zero
 sequence is preserved; filtering, history and feedback ordering belong to the composition.
 All existing Clarke/Park operations also have F64 counterparts.
+
+
+## Angles and trigonometry
+
+`f32Angle`/`f64Angle` contain radians and angular speed in rad/s. Zero-value initialization
+is valid for angle, phase/line and stationary/rotating values. Initialize a cached sine/cosine
+pair to `{0,1}` for a zero-angle rotation, or obtain it from `trigonometricF32/F64`.
+
+`stepAngleF32/F64` advances by `omega*Ts` for finite positive Ts. `compensateAngleF32/F64`
+adds independent speed and angle corrections. Both return the angle in `[0,2*pi)`;
+`foldAngleHalfRangeF32/F64` folds modulo pi into `[0,pi)` without changing speed.
+Use `wrapF32/F64` separately when an application needs another interval. Each addend is
+reduced before addition so finite angle sums do not overflow. An unrepresentable speed
+sum or speed-times-period product is a numeric error. Reduction uses the stored precision's
+pi constant; very large inputs retain only their representable phase information.
+
+`trigonometricF32/F64` uses the C math library's argument reduction. The double-angle
+operation computes `2*sin(theta)*cos(theta)` and `cos(theta)^2-sin(theta)^2`, avoiding
+an overflowing `2*theta`. It does not reconstruct phase information lost in an input value.
+All angle operations preserve outputs on failure and have no hidden state.
