@@ -145,3 +145,20 @@ and AddressSanitizer/UndefinedBehaviorSanitizer builds pass 48/48 tests each. Th
 Release build passes 34/34. The simple PI regression and integration example remain passing.
 These controller results are from the macOS host; the preceding GCC result covers the
 filter/sensor foundation before the controller extensions.
+
+
+## Numerical foundation verification
+
+On 2026-12-15, numerical source `7c218d6` passes 57/57 tests in Clang Debug,
+Release and AddressSanitizer/UndefinedBehaviorSanitizer, and 38/38 in the F64-disabled
+Release build. GCC 14.4.0 in the pinned Linux aarch64 container passes 57/57 in Debug
+and Release. This includes full controllers, integer/real utilities, all frame and angle
+operations, and the existing filter/sensor/integration regressions.
+
+Core-only ON/OFF builds require no Python discovery. Disabled archives contain no F64
+exports; public filter/limit/sensor/ramp/PID/frame F64 declarations are unavailable when
+disabled. Public-header isolation, the pinned formatter and dependency checks pass.
+All six CSV fixtures reproduce byte-for-byte using the four reference generators.
+The [I/O integration contract](io_integration.md) assigns ADC/NTC register, trigger and
+transport behavior to the application. No CCS build, MCU timing or physical acquisition
+has been validated by these host checks.
