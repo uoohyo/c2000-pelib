@@ -75,6 +75,78 @@ CONTROL_STATUS resetSensorF32(f32SensorState* pstState);
  */
 CONTROL_STATUS stepSensorF32(f32SensorState* pstState, float f32Input, f32SensorOutput* pstOutput);
 
+/*!
+ * @fn setSensorOffsetF32
+ * @brief Apply a finite raw offset without changing measurement-filter history.
+ * @param[in,out] pstState Initialized measurement channel.
+ * @param[in] f32InputOffset New offset in input units.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT; failure preserves state.
+ */
+CONTROL_STATUS setSensorOffsetF32(f32SensorState* pstState, float f32InputOffset);
+
+/*!
+ * @struct f32SensorOffsetConfig
+ * @brief Explicit calibration window and bilinear low-pass settings.
+ */
+typedef struct
+{
+    float    f32InitialOffset; ///< Initial estimate in raw input units.
+    uint32_t u32SampleCount;   ///< Number of successful samples; zero starts complete.
+    float    f32CutoffHz;      ///< Positive cutoff below Nyquist, including for a zero count.
+    float    f32SampleTimeSec; ///< Positive sample period in seconds.
+} f32SensorOffsetConfig;
+
+/*!
+ * @struct f32SensorOffsetState
+ * @brief Independent calibration state; measurement objects are never modified implicitly.
+ */
+typedef struct
+{
+    f32SensorOffsetConfig stConfig;     ///< Owned configuration for reset.
+    f32FirstOrderState    stFilter;     ///< Calibration filter, seeded to the initial estimate.
+    uint32_t              u32Remaining; ///< Successful samples remaining.
+} f32SensorOffsetState;
+
+/*!
+ * @struct f32SensorOffsetOutput
+ * @brief Raw offset estimate and completion status.
+ */
+typedef struct
+{
+    float    f32InputOffset; ///< Current estimate in raw input units.
+    uint32_t u32Remaining;   ///< Successful samples remaining.
+    uint16_t u16Complete;    ///< One when the estimate is held; otherwise zero.
+} f32SensorOffsetOutput;
+
+/*!
+ * @fn initSensorOffsetF32
+ * @brief Initialize the sample count and seed both filter histories to the initial estimate.
+ * @param[out] pstState Caller-owned calibration object, separate from configuration.
+ * @param[in] pstConfig Finite initial offset and valid first-order LPF settings.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS initSensorOffsetF32(f32SensorOffsetState*        pstState,
+                                   const f32SensorOffsetConfig* pstConfig);
+
+/*!
+ * @fn resetSensorOffsetF32
+ * @brief Restore the initial estimate and configured sample count.
+ * @param[in,out] pstState Successfully initialized calibration object.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetSensorOffsetF32(f32SensorOffsetState* pstState);
+
+/*!
+ * @fn stepSensorOffsetF32
+ * @brief Consume one finite sample while active; hold the estimate exactly once complete.
+ * @param[in,out] pstState Initialized calibration object with serialized access.
+ * @param[in] f32Input Finite sample in raw input units, also required after completion.
+ * @param[out] pstOutput Separate output storage; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSensorOffsetF32(f32SensorOffsetState* pstState, float f32Input,
+                                   f32SensorOffsetOutput* pstOutput);
+
 #if PELIB_ENABLE_F64
 
 /*!
@@ -137,6 +209,78 @@ CONTROL_STATUS resetSensorF64(f64SensorState* pstState);
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
  */
 CONTROL_STATUS stepSensorF64(f64SensorState* pstState, double f64Input, f64SensorOutput* pstOutput);
+
+/*!
+ * @fn setSensorOffsetF64
+ * @brief Apply a finite raw offset without changing measurement-filter history.
+ * @param[in,out] pstState Initialized measurement channel.
+ * @param[in] f64InputOffset New offset in input units.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT; failure preserves state.
+ */
+CONTROL_STATUS setSensorOffsetF64(f64SensorState* pstState, double f64InputOffset);
+
+/*!
+ * @struct f64SensorOffsetConfig
+ * @brief Explicit calibration window and bilinear low-pass settings.
+ */
+typedef struct
+{
+    double   f64InitialOffset; ///< Initial estimate in raw input units.
+    uint32_t u32SampleCount;   ///< Number of successful samples; zero starts complete.
+    double   f64CutoffHz;      ///< Positive cutoff below Nyquist, including for a zero count.
+    double   f64SampleTimeSec; ///< Positive sample period in seconds.
+} f64SensorOffsetConfig;
+
+/*!
+ * @struct f64SensorOffsetState
+ * @brief Independent calibration state; measurement objects are never modified implicitly.
+ */
+typedef struct
+{
+    f64SensorOffsetConfig stConfig;     ///< Owned configuration for reset.
+    f64FirstOrderState    stFilter;     ///< Calibration filter, seeded to the initial estimate.
+    uint32_t              u32Remaining; ///< Successful samples remaining.
+} f64SensorOffsetState;
+
+/*!
+ * @struct f64SensorOffsetOutput
+ * @brief Raw offset estimate and completion status.
+ */
+typedef struct
+{
+    double   f64InputOffset; ///< Current estimate in raw input units.
+    uint32_t u32Remaining;   ///< Successful samples remaining.
+    uint16_t u16Complete;    ///< One when the estimate is held; otherwise zero.
+} f64SensorOffsetOutput;
+
+/*!
+ * @fn initSensorOffsetF64
+ * @brief Initialize the sample count and seed both filter histories to the initial estimate.
+ * @param[out] pstState Caller-owned calibration object, separate from configuration.
+ * @param[in] pstConfig Finite initial offset and valid first-order LPF settings.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS initSensorOffsetF64(f64SensorOffsetState*        pstState,
+                                   const f64SensorOffsetConfig* pstConfig);
+
+/*!
+ * @fn resetSensorOffsetF64
+ * @brief Restore the initial estimate and configured sample count.
+ * @param[in,out] pstState Successfully initialized calibration object.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetSensorOffsetF64(f64SensorOffsetState* pstState);
+
+/*!
+ * @fn stepSensorOffsetF64
+ * @brief Consume one finite sample while active; hold the estimate exactly once complete.
+ * @param[in,out] pstState Initialized calibration object with serialized access.
+ * @param[in] f64Input Finite sample in raw input units, also required after completion.
+ * @param[out] pstOutput Separate output storage; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSensorOffsetF64(f64SensorOffsetState* pstState, double f64Input,
+                                   f64SensorOffsetOutput* pstOutput);
 
 #endif // PELIB_ENABLE_F64
 

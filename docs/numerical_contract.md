@@ -210,3 +210,16 @@ units, initialization, reset and transactional error contracts are shared. F64 F
 F64 uses binary64 storage and arithmetic. No higher internal precision or universal tolerance
 is promised. Designs whose stored poles cannot be represented as strictly stable are rejected.
 Filter initialization requires the caller to check its return status in either precision.
+
+## Sensor offset calibration
+
+`f32SensorOffsetState` and `f64SensorOffsetState` are separate from measurement channels.
+Initialization seeds both histories of a bilinear first-order LPF to the finite initial raw
+offset and loads the unsigned sample count. Each successful active step consumes exactly
+one sample. At zero remaining samples, the estimate is held exactly; input must still be
+finite. A zero configured count starts complete. Filter settings are validated even then.
+Reset restores the configured initial estimate and count. Errors preserve state, count and output.
+
+The application applies an estimate with `setSensorOffsetF32/F64`. This changes only the
+raw offset in the measurement configuration, preserving the current measurement LPF history,
+scale and correction. Acquisition and the decision to start or apply calibration are external.
