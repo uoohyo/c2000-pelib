@@ -79,4 +79,13 @@ CONTROL_STATUS resetSogiF32(f32SogiState* pstState);
  */
 CONTROL_STATUS stepSogiF32(f32SogiState* pstState, float f32Input, f32SogiOutput* pstOutput);
 
+/*!
+ * @fn updateSogiFrequencyF32
+ * @brief Update center frequency and coefficients without clearing sample histories.
+ * @param[in,out] pstState Initialized state with serialized access; all histories remain unchanged.
+ * @param[in] f32FrequencyHz Finite positive center frequency below Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS updateSogiFrequencyF32(f32SogiState* pstState, float f32FrequencyHz);
+
 #endif // CONTROL_SOGI_H

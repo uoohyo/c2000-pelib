@@ -12,7 +12,7 @@
 // Library
 #include "control/control_limit.h"
 #include "control/control_sogi_fll.h"
-#include "control_sogi_internal.h"
+#include "control/control_sogi.h"
 
 CONTROL_STATUS initSogiFllF32(f32SogiFllState* pstState, const f32SogiFllConfig* pstConfig)
 {

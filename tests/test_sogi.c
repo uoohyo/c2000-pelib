@@ -13,7 +13,6 @@
 
 // Library
 #include "control/control_sogi.h"
-#include "../source/control_sogi_internal.h"
 
 // Test support
 #include "test_support.h"

@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 // Library
-#include "control_sogi_internal.h"
+#include "control/control_sogi.h"
 
 CONTROL_STATUS updateSogiFrequencyF32(f32SogiState* pstState, float f32FrequencyHz)
 {

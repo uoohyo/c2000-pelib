@@ -2,7 +2,7 @@
  * @file control_filter.h
  * @author uoohyo
  * @date 2026-12-15
- * @brief Common first-order low-pass filtering.
+ * @brief Filter entry point with independent LPF, biquad, SOGI, and FLL APIs.
  */
 
 #ifndef CONTROL_FILTER_H
@@ -10,6 +10,8 @@
 
 // Library
 #include "control_status.h"
+#include "control_sogi.h"
+#include "control_fll.h"
 
 /*!
  * @struct f32Lpf1State
