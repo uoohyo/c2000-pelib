@@ -34,6 +34,12 @@ CONTROL_STATUS stepDualSogiFllExampleF32(f32SogiState* pstAlpha, f32SogiState* p
     {
         return eStatus;
     }
+    eStatus =
+        extractSequenceF32(&stResult.stAlphaSignal, &stResult.stBetaSignal, &stResult.stSequence);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
     float f32AlphaD = stResult.stAlphaSignal.f32InPhase;
     float f32AlphaQ = stResult.stAlphaSignal.f32Quadrature;
     float f32BetaD = stResult.stBetaSignal.f32InPhase;

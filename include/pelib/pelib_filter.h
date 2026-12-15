@@ -528,6 +528,57 @@ typedef struct
 CONTROL_STATUS extractSequenceF32(const f32SogiOutput* pstAlpha, const f32SogiOutput* pstBeta,
                                   f32SequenceOutput* pstOutput);
 
+/*! @struct f32DsogiFllState
+ * @brief Optional composition owning two SOGIs and one independent frequency tracker.
+ */
+typedef struct
+{
+    f32SogiFllConfig stConfig; ///< Common axis tuning and initial frequency for reset.
+    f32SogiState     stAlpha;  ///< Alpha-axis state, advanced only by the composition.
+    f32SogiState     stBeta;   ///< Beta-axis state, advanced only by the composition.
+    f32FllState      stFll;    ///< Common frequency integrator.
+} f32DsogiFllState;
+
+/*! @struct f32DsogiFllOutput
+ * @brief Current filtered sequences and next-sample frequency.
+ */
+typedef struct
+{
+    f32SogiOutput     stAlphaSignal; ///< Alpha in-phase and lagging quadrature, in pu.
+    f32SogiOutput     stBetaSignal;  ///< Beta in-phase and lagging quadrature, in pu.
+    f32SequenceOutput stSequence;    ///< Sequences evaluated before coefficient retuning.
+    f32FllOutput      stFrequency;   ///< Common estimate; not a lock or protection indication.
+} f32DsogiFllOutput;
+
+/*!
+ * @fn initDsogiFllF32
+ * @brief Initialize both axes at the same frequency using the shared SOGI/FLL tuning contract.
+ * @param[out] pstState Caller-owned composition, preserved on failure.
+ * @param[in] pstConfig Separate finite SOGI/FLL settings; configuration is copied.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initDsogiFllF32(f32DsogiFllState* pstState, const f32SogiFllConfig* pstConfig);
+
+/*!
+ * @fn resetDsogiFllF32
+ * @brief Clear both axis histories and restore their common initial frequency.
+ * @param[in,out] pstState Successfully initialized composition; preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetDsogiFllF32(f32DsogiFllState* pstState);
+
+/*!
+ * @fn stepDsogiFllF32
+ * @brief Process both axes, extract sequences and adapt using mean detector products.
+ * @param[in,out] pstState Initialized composition, committed only after every operation succeeds.
+ * @param[in] f32AlphaPu Finite alpha-axis sample in pu.
+ * @param[in] f32BetaPu Finite beta-axis sample using the same base.
+ * @param[out] pstOutput Separate result; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepDsogiFllF32(f32DsogiFllState* pstState, float f32AlphaPu, float f32BetaPu,
+                               f32DsogiFllOutput* pstOutput);
+
 #if PELIB_ENABLE_F64
 
 /*!
@@ -1042,6 +1093,57 @@ typedef struct
  */
 CONTROL_STATUS extractSequenceF64(const f64SogiOutput* pstAlpha, const f64SogiOutput* pstBeta,
                                   f64SequenceOutput* pstOutput);
+
+/*! @struct f64DsogiFllState
+ * @brief Optional composition owning two SOGIs and one independent frequency tracker.
+ */
+typedef struct
+{
+    f64SogiFllConfig stConfig; ///< Common axis tuning and initial frequency for reset.
+    f64SogiState     stAlpha;  ///< Alpha-axis state, advanced only by the composition.
+    f64SogiState     stBeta;   ///< Beta-axis state, advanced only by the composition.
+    f64FllState      stFll;    ///< Common frequency integrator.
+} f64DsogiFllState;
+
+/*! @struct f64DsogiFllOutput
+ * @brief Current filtered sequences and next-sample frequency.
+ */
+typedef struct
+{
+    f64SogiOutput     stAlphaSignal; ///< Alpha in-phase and lagging quadrature, in pu.
+    f64SogiOutput     stBetaSignal;  ///< Beta in-phase and lagging quadrature, in pu.
+    f64SequenceOutput stSequence;    ///< Sequences evaluated before coefficient retuning.
+    f64FllOutput      stFrequency;   ///< Common estimate; not a lock or protection indication.
+} f64DsogiFllOutput;
+
+/*!
+ * @fn initDsogiFllF64
+ * @brief Initialize both axes at the same frequency using the shared SOGI/FLL tuning contract.
+ * @param[out] pstState Caller-owned composition, preserved on failure.
+ * @param[in] pstConfig Separate finite SOGI/FLL settings; configuration is copied.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initDsogiFllF64(f64DsogiFllState* pstState, const f64SogiFllConfig* pstConfig);
+
+/*!
+ * @fn resetDsogiFllF64
+ * @brief Clear both axis histories and restore their common initial frequency.
+ * @param[in,out] pstState Successfully initialized composition; preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetDsogiFllF64(f64DsogiFllState* pstState);
+
+/*!
+ * @fn stepDsogiFllF64
+ * @brief Process both axes, extract sequences and adapt using mean detector products.
+ * @param[in,out] pstState Initialized composition, committed only after every operation succeeds.
+ * @param[in] f64AlphaPu Finite alpha-axis sample in pu.
+ * @param[in] f64BetaPu Finite beta-axis sample using the same base.
+ * @param[out] pstOutput Separate result; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepDsogiFllF64(f64DsogiFllState* pstState, double f64AlphaPu, double f64BetaPu,
+                               f64DsogiFllOutput* pstOutput);
 
 #endif // PELIB_ENABLE_F64
 

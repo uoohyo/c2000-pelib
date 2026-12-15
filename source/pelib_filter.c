@@ -664,6 +664,108 @@ CONTROL_STATUS extractSequenceF32(const f32SogiOutput* pstAlpha, const f32SogiOu
     return CONTROL_OK;
 }
 
+CONTROL_STATUS initDsogiFllF32(f32DsogiFllState* pstState, const f32SogiFllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32DsogiFllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    f32FllConfig   stFllConfig = {pstConfig->f32InitialFrequencyHz, pstConfig->f32MinFrequencyHz,
+                                  pstConfig->f32MaxFrequencyHz,     pstConfig->f32Gamma,
+                                  pstConfig->f32SampleTimeSec,      pstConfig->f32MinAmplitudePu};
+    CONTROL_STATUS eStatus = initFllF32(&stCandidate.stFll, &stFllConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32SogiConfig stSogiConfig = {pstConfig->f32InitialFrequencyHz, pstConfig->f32GainK,
+                                  pstConfig->f32SampleTimeSec};
+    eStatus = initSogiF32(&stCandidate.stAlpha, &stSogiConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stCandidate.stBeta = stCandidate.stAlpha;
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetDsogiFllF32(f32DsogiFllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SogiFllConfig stConfig = pstState->stConfig;
+    return initDsogiFllF32(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepDsogiFllF32(f32DsogiFllState* pstState, float f32AlphaPu, float f32BetaPu,
+                               f32DsogiFllOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f32AlphaPu) || !isfinite(f32BetaPu))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32DsogiFllState  stCandidate = *pstState;
+    f32DsogiFllOutput stResult;
+    CONTROL_STATUS eStatus = stepSogiF32(&stCandidate.stAlpha, f32AlphaPu, &stResult.stAlphaSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepSogiF32(&stCandidate.stBeta, f32BetaPu, &stResult.stBetaSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus =
+        extractSequenceF32(&stResult.stAlphaSignal, &stResult.stBetaSignal, &stResult.stSequence);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    float f32AlphaD = stResult.stAlphaSignal.f32InPhase;
+    float f32AlphaQ = stResult.stAlphaSignal.f32Quadrature;
+    float f32BetaD = stResult.stBetaSignal.f32InPhase;
+    float f32BetaQ = stResult.stBetaSignal.f32Quadrature;
+    // Mean weighting keeps the detector scaling comparable to a single unit-amplitude axis.
+    float f32ErrorProduct =
+        0.5F * ((f32AlphaPu - f32AlphaD) * f32AlphaQ + (f32BetaPu - f32BetaD) * f32BetaQ);
+    float f32SignalPower = 0.5F * (f32AlphaD * f32AlphaD + f32AlphaQ * f32AlphaQ +
+                                   f32BetaD * f32BetaD + f32BetaQ * f32BetaQ);
+    if (!isfinite(f32ErrorProduct) || !isfinite(f32SignalPower))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    eStatus =
+        stepFllF32(&stCandidate.stFll, f32ErrorProduct, f32SignalPower, &stResult.stFrequency);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (stResult.stFrequency.u16AdaptationEnabled == 1)
+    {
+        eStatus = updateSogiFrequencyF32(&stCandidate.stAlpha,
+                                         stResult.stFrequency.f32EstimatedFrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+        eStatus = updateSogiFrequencyF32(&stCandidate.stBeta,
+                                         stResult.stFrequency.f32EstimatedFrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS initLpf1F64(f64Lpf1State* pstState, double f64CutoffHz, double f64SampleTimeSec)
@@ -1288,6 +1390,108 @@ CONTROL_STATUS extractSequenceF64(const f64SogiOutput* pstAlpha, const f64SogiOu
                                    0.5 * pstAlpha->f64Quadrature + 0.5 * pstBeta->f64InPhase, 0.0},
                                   {0.5 * pstAlpha->f64InPhase + 0.5 * pstBeta->f64Quadrature,
                                    0.5 * pstBeta->f64InPhase - 0.5 * pstAlpha->f64Quadrature, 0.0}};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initDsogiFllF64(f64DsogiFllState* pstState, const f64SogiFllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64DsogiFllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    f64FllConfig   stFllConfig = {pstConfig->f64InitialFrequencyHz, pstConfig->f64MinFrequencyHz,
+                                  pstConfig->f64MaxFrequencyHz,     pstConfig->f64Gamma,
+                                  pstConfig->f64SampleTimeSec,      pstConfig->f64MinAmplitudePu};
+    CONTROL_STATUS eStatus = initFllF64(&stCandidate.stFll, &stFllConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64SogiConfig stSogiConfig = {pstConfig->f64InitialFrequencyHz, pstConfig->f64GainK,
+                                  pstConfig->f64SampleTimeSec};
+    eStatus = initSogiF64(&stCandidate.stAlpha, &stSogiConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stCandidate.stBeta = stCandidate.stAlpha;
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetDsogiFllF64(f64DsogiFllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiFllConfig stConfig = pstState->stConfig;
+    return initDsogiFllF64(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepDsogiFllF64(f64DsogiFllState* pstState, double f64AlphaPu, double f64BetaPu,
+                               f64DsogiFllOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f64AlphaPu) || !isfinite(f64BetaPu))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64DsogiFllState  stCandidate = *pstState;
+    f64DsogiFllOutput stResult;
+    CONTROL_STATUS eStatus = stepSogiF64(&stCandidate.stAlpha, f64AlphaPu, &stResult.stAlphaSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepSogiF64(&stCandidate.stBeta, f64BetaPu, &stResult.stBetaSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus =
+        extractSequenceF64(&stResult.stAlphaSignal, &stResult.stBetaSignal, &stResult.stSequence);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    double f64AlphaD = stResult.stAlphaSignal.f64InPhase;
+    double f64AlphaQ = stResult.stAlphaSignal.f64Quadrature;
+    double f64BetaD = stResult.stBetaSignal.f64InPhase;
+    double f64BetaQ = stResult.stBetaSignal.f64Quadrature;
+    // Mean weighting keeps the detector scaling comparable to a single unit-amplitude axis.
+    double f64ErrorProduct =
+        0.5 * ((f64AlphaPu - f64AlphaD) * f64AlphaQ + (f64BetaPu - f64BetaD) * f64BetaQ);
+    double f64SignalPower = 0.5 * (f64AlphaD * f64AlphaD + f64AlphaQ * f64AlphaQ +
+                                   f64BetaD * f64BetaD + f64BetaQ * f64BetaQ);
+    if (!isfinite(f64ErrorProduct) || !isfinite(f64SignalPower))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    eStatus =
+        stepFllF64(&stCandidate.stFll, f64ErrorProduct, f64SignalPower, &stResult.stFrequency);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (stResult.stFrequency.u16AdaptationEnabled == 1)
+    {
+        eStatus = updateSogiFrequencyF64(&stCandidate.stAlpha,
+                                         stResult.stFrequency.f64EstimatedFrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+        eStatus = updateSogiFrequencyF64(&stCandidate.stBeta,
+                                         stResult.stFrequency.f64EstimatedFrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+    }
+    *pstState = stCandidate;
     *pstOutput = stResult;
     return CONTROL_OK;
 }

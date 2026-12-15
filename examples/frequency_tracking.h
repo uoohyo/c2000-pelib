@@ -16,9 +16,10 @@
  */
 typedef struct
 {
-    f32SogiOutput stAlphaSignal; ///< Alpha-axis in-phase and lagging quadrature, in pu.
-    f32SogiOutput stBetaSignal;  ///< Beta-axis in-phase and lagging quadrature, in pu.
-    f32FllOutput  stFrequency;   ///< Common next-sample frequency.
+    f32SogiOutput     stAlphaSignal; ///< Alpha-axis in-phase and lagging quadrature, in pu.
+    f32SogiOutput     stBetaSignal;  ///< Beta-axis in-phase and lagging quadrature, in pu.
+    f32SequenceOutput stSequence;  ///< Independently extracted positive/negative stationary planes.
+    f32FllOutput      stFrequency; ///< Common next-sample frequency.
 } f32DualSogiOutput;
 
 /*!
@@ -34,7 +35,7 @@ typedef struct
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
  * All state and output storage must be distinct. Initialize or reset the three objects together;
  * restore both SOGI center frequencies to the FLL initial frequency when restarting adaptation.
- * The example supplies signal filtering and frequency tracking, without sequence extraction.
+ * The example uses public filtering, sequence extraction and frequency-tracking operations.
  */
 CONTROL_STATUS stepDualSogiFllExampleF32(f32SogiState* pstAlpha, f32SogiState* pstBeta,
                                          f32FllState* pstFll, float f32AlphaPu, float f32BetaPu,

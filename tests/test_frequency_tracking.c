@@ -26,6 +26,11 @@ static int checkTracking(float f32InitialHz, float f32Unbalance)
     TEST_CHECK(initSogiF32(&stAlpha, &stSogiConfig) == CONTROL_OK);
     TEST_CHECK(initSogiF32(&stBeta, &stSogiConfig) == CONTROL_OK);
     TEST_CHECK(initFllF32(&stFll, &stFllConfig) == CONTROL_OK);
+    f32SogiFllConfig  stCombinedConfig = {f32InitialHz, 40.0F,   70.0F, 1.41421356237F,
+                                          10000.0F,     0.0001F, 0.05F};
+    f32DsogiFllState  stCombined;
+    f32DsogiFllOutput stCombinedOutput;
+    TEST_CHECK(initDsogiFllF32(&stCombined, &stCombinedConfig) == CONTROL_OK);
     double            f64Phase = 0.0;
     f32DualSogiOutput stOutput;
     for (int iSegment = 0; iSegment < 3; ++iSegment)
@@ -38,6 +43,18 @@ static int checkTracking(float f32InitialHz, float f32Unbalance)
             float f32Beta = (1.0F - f32Unbalance) * (float)sin(f64Phase);
             TEST_CHECK(stepDualSogiFllExampleF32(&stAlpha, &stBeta, &stFll, f32Alpha, f32Beta,
                                                  &stOutput) == CONTROL_OK);
+            TEST_CHECK(stepDsogiFllF32(&stCombined, f32Alpha, f32Beta, &stCombinedOutput) ==
+                       CONTROL_OK);
+            TEST_CHECK(stCombinedOutput.stFrequency.f32EstimatedFrequencyHz ==
+                       stOutput.stFrequency.f32EstimatedFrequencyHz);
+            TEST_CHECK(stCombinedOutput.stSequence.stPositive.f32Alpha ==
+                       stOutput.stSequence.stPositive.f32Alpha);
+            TEST_CHECK(stCombinedOutput.stSequence.stPositive.f32Beta ==
+                       stOutput.stSequence.stPositive.f32Beta);
+            TEST_CHECK(stCombinedOutput.stSequence.stNegative.f32Alpha ==
+                       stOutput.stSequence.stNegative.f32Alpha);
+            TEST_CHECK(stCombinedOutput.stSequence.stNegative.f32Beta ==
+                       stOutput.stSequence.stNegative.f32Beta);
             TEST_CHECK(stAlpha.stConfig.f32FrequencyHz ==
                        stOutput.stFrequency.f32EstimatedFrequencyHz);
             TEST_CHECK(stBeta.stConfig.f32FrequencyHz ==
