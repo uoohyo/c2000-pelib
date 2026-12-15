@@ -1,34 +1,45 @@
 # Portable control library roadmap
 
-The goal is a DSP- and MCU-independent control library built around explicit C object lifecycles and composition. No compatibility layer is provided for an existing library's API, ABI, or types.
+The goal is a capability-complete, DSP-independent EPTLIB remake with independently composable C objects. Original operations define the baseline whether or not applications called them. Algorithms and mechanisms may improve, but reusable functional scope must not shrink. API/ABI compatibility is not required. Preserve peripheral calculations and data processing; move actual device configuration and I/O responsibility to the consuming application, with no DSP adapter inside the library.
 
-## Current scope
+The current implementation is the **v0.1 host-validated subset**: limiter, ramp, PI, exponential LPF1, biquad LPF/HPF/BPF/Notch, basic sensor conversion, SOGI, standalone FLL, optional SOGI-FLL, two-axis composition example and Clarke/Park transforms. This does not establish full EPTLIB coverage, a published release or MCU qualification. [Validation](validation.md) and [portability](portability.md) retain the measured subset results.
 
-All v0.1 core modules and the host integration example are implemented. Acceptance checks pass on the environments listed in [portability.md](portability.md). [validation.md](validation.md) records numerical conditions, tolerances, and measured limits. This completion covers source and host behavior, not a published release or MCU qualification.
+## Specification
 
-## Implemented v0.1 scope
+- [Capability review](eptlib_capability_review.md): gaps, source evidence and numerical ambiguities.
+- [Symbol inventory](eptlib_inventory.csv) and [source manifest](eptlib_source_manifest.csv): all three original variants, including unused public operations and source-only helpers.
+- [Target design](remake_design.md): file grouping, precision, composition and numerical/platform boundaries.
+- [Execution plan](superpowers/plans/2026-12-15-eptlib-remake.md): dependencies, work units and completion checks.
 
-| Stage | Deliverable | Acceptance criteria |
+These repository documents are the current planning authority. The original EPT workspace plan remains reference material. [Numerical contracts](numerical_contract.md) continue to describe implemented behavior until each planned change lands.
+
+## Milestones
+
+Version labels are implementation milestones, not published tags or release dates. All stages below are planned; only the subset above is implemented.
+
+| Milestone | Required scope | Exit condition |
 | --- | --- | --- |
-| Public API | State objects, value operations, ownership, error and output contracts | Initialization, execution, and reset through public functions alone |
-| Limiter | Scalar lower and upper bounds | Equal/reversed bounds, NaN, Infinity, NULL, and output preservation on failure |
-| Ramp and PI | Rise/fall rate limiting, PI integration, output limits, and anti-windup | Sample timing, saturation recovery, instance independence, reset, and failure preservation |
-| Basic filters | LPF1 and shared biquad LPF, HPF, BPF, and Notch processing | Stable coefficients, time/frequency responses, and independent double-precision references |
-| Sensor | Offset correction, linear scaling, and optional LPF | Units, polarity, bypass, filter composition, and complete preservation on failure |
-| SOGI | In-phase and quadrature outputs | Prewarped discretization, amplitude, phase, DC response, and reference-model agreement |
-| FLL | Independent integration of externally supplied detector error and signal power | Error sign, bounded angular state, low-signal hold, reset, and failure preservation |
-| Filter composition | Optional SOGI-FLL and application-owned two-axis SOGI/FLL example | Common-frequency tracking, history-preserving public retuning, and complete rollback |
-| Coordinate transforms | Clarke/Park and inverse transforms | Amplitude invariance, zero sequence, known values, and round trips |
-| Integration | Synthetic ADC input → sensor → PI → limited output | Public API use, error handling, host GCC/Clang, and Debug/Release checks |
+| v0.2 — Complete numerical foundations | Physically unify filters; P/I/D and P/PI/PD/PID; first/second-order APF/LPF/HPF/BPF/BSF capabilities; F32/F64; limiter variants; integer/real maps/constants; sensor correction/calibration/NTC/ADC value decoding; full frames/angles; retain ramp and SOGI/FLL | Every v0.2 inventory row has replacement and test evidence; individual filter files and `control_pi.h/.c` removed; compiler/precision gates pass |
+| v0.3 — Synchronization and modulation | Independent sequence extraction, DSOGI-FLL composition, detector-independent PLL, SRF/SOGI/DSRF compositions, SVPWM input forms, third-harmonic injection and timer conversion | Sequence/phase/frequency and six-sector/overmodulation references pass; all F32/F64; public composition examples |
+| v0.4 — Reusable converter controls | Buck and buck-boost voltage/current/inductor control; PFC1 reconstruction/CCM/DCM feedforward/current/voltage; PFC3 estimation/dq/current/voltage/decoupling/vector saturation | Library operations, not example-only replacements; independent equations and host plant checks with failure/recovery coverage |
+| v0.5 — Portable peripheral values and integration | PWM timing/count/dead-time/phase calculations; ADC decoding, CAN payload and DAC word processing; SPI/I2C timing values; explicit application handoff for every device operation | Host references and boundary checks pass without any SDK; all device-dependent inventory rows have an application contract; no registers, CPU ownership APIs or actual bus I/O in the library |
 
-Use the `control_` file prefix and the `F32` precision suffix for numerical functions. Follow numerical type naming such as `f32PiState`. The coordinate types are `f32ThreePhase`, `f32Stationary`, and `f32Rotating`. State structure layouts are not a stable ABI.
+Dependency order: filter consolidation → precision → complete numerical families → synchronization/modulation → converter composition → portable I/O integration. Timer-count conversion needed by modulation can land in `control_pwm` during v0.3. Sensor correction/calibration follows its filter prerequisite; it does not wait for PLL or converter work. One verified behavior change or migration per commit.
 
-Place implementations in `source/control_<module>.c`, public headers in `include/control/control_<module>.h`, and tests in `tests/test_<module>.c`. The CMake `pelib` target is `STATIC` with explicit source files. Add reference generators under `tools/` and fixed vectors under `tests/reference/` when needed.
+## Extension roadmap
 
-## Scope boundaries
+These retain the original plan's future topics and separate them from missing baseline capabilities. They are not required for original EPTLIB parity and are not implemented now.
 
-PID, SVPWM, PLL, automatic zero calibration, sequence extraction, and harmonic-decoupling extensions require separate requirements and acceptance criteria. Independent SOGI/FLL composition is supported as described in [filter_composition.md](filter_composition.md). TI application examples and real-time performance targets depend on selecting an MCU and board.
+| Extension milestone | Scope | Gate before implementation |
+| --- | --- | --- |
+| v0.6 — Filters and resonant control | MAF, DC-rejecting SOGI, MSOGI, PR/quasi-PR | Define window/storage, DC estimator, harmonic coupling, resonant bandwidth and stability; test rejection and off-nominal response. Filters remain in `control_filter.h/.c`; resonant controllers use `control_pid.h/.c` and shared filter primitives |
+| v0.7 — Calibration and controller extensions | Nonlinear/temperature calibration beyond NTC; back-calculation, manual/automatic tracking and gain-change behavior where required | Specify calibration domain/data and transition semantics with independent expected results; no runtime framework machinery |
+| Application expansion | Standalone boost use case and Buck/Boost/PFC integration examples | Reuse buck-boost operations where complete; use public value APIs. Actual board wiring, SDK and qualification remain consuming-application work |
 
-Optional TI examples build independently under `examples/ti_c2000/<board>/`. The application calls DriverLib and the core separately and owns ADC sample readiness, PWM updates, and hardware protection. The default core build neither searches for nor downloads an SDK.
+Automatic offset calibration, PID, APF, SVPWM, PLL and DSRF are baseline requirements above, not optional extension candidates. Sequence extraction is explicitly scheduled for v0.3.
 
-Follow [CODE_STYLE.md](../CODE_STYLE.md) for code presentation, [numerical_contract.md](numerical_contract.md) for common numerical contracts, and [portability.md](portability.md) for validation environments.
+## Completion rules
+
+Specify units, precision, initialization/reset/seeding, finite/domain validation, saturation and failure preservation per family. References must not merely repeat production code or replay defective original arithmetic. Apply [CODE_STYLE.md](../CODE_STYLE.md), isolated public-header checks, SDK-free builds and tests active under `NDEBUG`.
+
+Update inventory replacement/test evidence as implementation lands. Record measured validation only after running checks. Portable library completion does not require a DSP device and does not establish real-device timing or power-stage qualification.

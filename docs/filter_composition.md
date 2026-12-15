@@ -1,6 +1,8 @@
 # Composing independent filters and frequency tracking
 
-SOGI and FLL are independent objects. Applications own their instances and connect numeric signals between them. `control/control_filter.h` includes the LPF, biquad, SOGI, and FLL APIs; individual headers remain usable on their own. Implementations stay in separate source files, so a standalone FLL does not require SOGI code at link time.
+SOGI and FLL are independent objects. Applications own their instances and connect numeric signals between them. The current `control/control_filter.h` exposes LPF, biquad, SOGI and FLL through direct declarations and included headers. Individual SOGI/FLL files still exist in the implemented baseline.
+
+The [target design](remake_design.md) requires all filter declarations and implementations in `control_filter.h/.c`, with the individual files removed. This physical consolidation preserves independent objects and public operations; it does not imply separate object files at link time. The [execution plan](superpowers/plans/2026-12-15-eptlib-numerical-foundations.md) covers migration of callers, tests and build lists. The contracts and results below describe current implemented behavior, not completion of that migration.
 
 | Object | Inputs | Outputs | Ownership |
 | --- | --- | --- | --- |

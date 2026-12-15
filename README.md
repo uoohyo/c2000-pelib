@@ -4,7 +4,9 @@ A portable C11 control and signal-processing library project. The core is indepe
 
 The **v0.1 core and host validation are implemented**: scalar limiter, asymmetric ramp, PI with conditional anti-windup, LPF1, biquad LPF/HPF/BPF/Notch, sensor conversion, independent SOGI and FLL, an optional SOGI-FLL composition, and Clarke/Park transforms with inverses. See the [numerical contracts](docs/numerical_contract.md) and [measured validation results](docs/validation.md). MCU execution and timing have not been validated.
 
-SOGI and FLL have separate state and lifecycle APIs. Use `control/control_filter.h` to access the filter primitives together, or include their individual headers. An application can connect one or two SOGIs to the same FLL; see [filter composition](docs/filter_composition.md) for signal contracts, reset behavior, and a tested two-axis example.
+This is a subset of the full EPTLIB remake. The [capability review](docs/eptlib_capability_review.md) inventories all three original variants, including unused operations. The [roadmap](docs/development_plan.md) preserves their reusable functional scope while improving algorithms and removing DSP dependencies: complete numerical families/F64, synchronization/modulation, converter controls and portable peripheral value processing. Actual device I/O belongs to applications. The [implementation plan](docs/superpowers/plans/2026-12-15-eptlib-remake.md) begins with physical filter consolidation; these changes are planned, not yet implemented.
+
+SOGI and FLL have separate state and lifecycle APIs. Use `control/control_filter.h` to access the filter primitives together. Individual headers currently also exist; the planned migration moves their declarations and implementations into `control_filter.h/.c` and removes those files. An application can connect one or two SOGIs to the same FLL; see [filter composition](docs/filter_composition.md) for current signal contracts, reset behavior and a tested two-axis example.
 
 ## Repository layout
 

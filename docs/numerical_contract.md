@@ -2,6 +2,8 @@
 
 Common status codes are defined in `include/control/control_status.h`. The contracts below describe the implemented v0.1 API. Public headers specify argument ownership and return values.
 
+The [remake design](remake_design.md) specifies planned complete families, F64 and physical filter consolidation. Those planned contracts do not replace the implemented behavior below until their corresponding implementation and tests land.
+
 ## Platform and types
 
 - Use C11 and standard `float` for the initial API. Check `FLT_RADIX == 2`, `FLT_MANT_DIG == 24`, and `FLT_MAX_EXP == 128` at compile time.
