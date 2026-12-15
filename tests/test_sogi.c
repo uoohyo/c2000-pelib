@@ -135,6 +135,11 @@ int main(void)
     TEST_CHECK(stepSogiF32(&stState, -INFINITY, &stOutput) == CONTROL_INVALID_ARGUMENT);
     TEST_CHECK(memcmp(&stBefore, &stState, sizeof(stState)) == 0);
     TEST_CHECK(memcmp(&stOutputBefore, &stOutput, sizeof(stOutput)) == 0);
+    TEST_CHECK(updateSogiFrequencyF32(NULL, 55.0F) == CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updateSogiFrequencyF32(&stState, NAN) == CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updateSogiFrequencyF32(&stState, 0.0F) == CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updateSogiFrequencyF32(&stState, 6000.0F) == CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(memcmp(&stBefore, &stState, sizeof(stState)) == 0);
     TEST_CHECK(updateSogiFrequencyF32(&stState, 55.0F) == CONTROL_OK);
     TEST_CHECK(stState.f32Input1 == stBefore.f32Input1 && stState.f32Input2 == stBefore.f32Input2);
     TEST_CHECK(stState.f32InPhase1 == stBefore.f32InPhase1 &&

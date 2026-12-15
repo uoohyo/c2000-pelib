@@ -2,7 +2,7 @@
  * @file control_sogi_fll.h
  * @author uoohyo
  * @date 2026-12-15
- * @brief SOGI-based frequency tracking for per-unit input signals.
+ * @brief Optional composition of independent SOGI and FLL objects.
  */
 
 #ifndef CONTROL_SOGI_FLL_H
@@ -13,6 +13,7 @@
 
 // Library
 #include "control_sogi.h"
+#include "control_fll.h"
 
 /*! @struct f32SogiFllConfig
  * @brief Frequency range and non-normalized adaptation settings; all values finite.
@@ -33,9 +34,9 @@ typedef struct
  */
 typedef struct
 {
-    f32SogiFllConfig stConfig;       ///< Configuration copy; do not modify directly.
-    f32SogiState     stSogi;         ///< Signal filter with coefficients for the next sample.
-    float            f32OmegaRadSec; ///< Angular frequency integrator in rad/s.
+    f32SogiFllConfig stConfig; ///< Configuration copy; do not modify directly.
+    f32SogiState     stSogi;   ///< Signal filter with coefficients for the next sample.
+    f32FllState      stFll;    ///< Owned instance of the independent frequency integrator.
 } f32SogiFllState;
 
 /*! @struct f32SogiFllOutput

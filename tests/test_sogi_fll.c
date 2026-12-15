@@ -244,8 +244,8 @@ int main(void)
                        isfinite(stOutput.stSignal.f32Quadrature));
             TEST_CHECK(stOutput.f32EstimatedFrequencyHz >= 40.0F &&
                        stOutput.f32EstimatedFrequencyHz <= 70.0F);
-            TEST_CHECK(stState.f32OmegaRadSec >= 6.283185307179586F * 40.0F &&
-                       stState.f32OmegaRadSec <= 6.283185307179586F * 70.0F);
+            TEST_CHECK(stState.stFll.f32OmegaRadSec >= 6.283185307179586F * 40.0F &&
+                       stState.stFll.f32OmegaRadSec <= 6.283185307179586F * 70.0F);
             if (iIndex >= 29000)
             {
                 f32Minimum = fminf(f32Minimum, stOutput.f32EstimatedFrequencyHz);
