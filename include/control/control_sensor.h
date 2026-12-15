@@ -20,8 +20,8 @@
  */
 typedef struct
 {
-    float    f32InputOffset; ///< Offset in input units.
-    float    f32Scale; ///< Nonzero scale in output units/input unit; negative reverses polarity.
+    float    f32InputOffset;   ///< Offset in input units.
+    float    f32Scale;         ///< Nonzero output/input scale; negative reverses polarity.
     uint16_t u16FilterEnabled; ///< Zero bypasses filtering; one enables the LPF.
     float    f32CutoffHz;      ///< Positive LPF cutoff below Nyquist; ignored when bypassed.
     float    f32SampleTimeSec; ///< Positive sample interval; ignored when bypassed.

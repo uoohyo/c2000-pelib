@@ -25,8 +25,13 @@ static int checkTone(float f32Frequency, float f32SampleRate, float f32Gain)
     TEST_CHECK(initSogiF32(&stState, &stConfig) == CONTROL_OK);
     int           iSamples = (int)lround(20.0 / ((double)f32Frequency * stConfig.f32SampleTimeSec));
     int           iStart = (int)lround(15.0 / ((double)f32Frequency * stConfig.f32SampleTimeSec));
-    double        f64SinSin = 0.0, f64CosCos = 0.0, f64SinCos = 0.0;
-    double        f64DSin = 0.0, f64DCos = 0.0, f64QSin = 0.0, f64QCos = 0.0;
+    double        f64SinSin = 0.0;
+    double        f64CosCos = 0.0;
+    double        f64SinCos = 0.0;
+    double        f64DSin = 0.0;
+    double        f64DCos = 0.0;
+    double        f64QSin = 0.0;
+    double        f64QCos = 0.0;
     f32SogiOutput stOutput;
     for (int iIndex = 0; iIndex < iSamples; ++iIndex)
     {
@@ -75,7 +80,8 @@ static int checkReference(void)
     TEST_CHECK(initSogiF32(&stState, &stConfig) == CONTROL_OK);
     int    iRows = 0;
     float  f32Input;
-    double f64D, f64Q;
+    double f64D;
+    double f64Q;
     while (fscanf(pstFile, "%f,%lf,%lf", &f32Input, &f64D, &f64Q) == 3)
     {
         f32SogiOutput stOutput;
@@ -113,7 +119,8 @@ int main(void)
     TEST_CHECK(initSogiF32(&stState, &stConfig) == CONTROL_OK);
     TEST_CHECK(initSogiF32(&stOther, &stConfig) == CONTROL_OK);
     stConfig.f32GainK = 0.5F;
-    f32SogiOutput stOutput, stOtherOutput;
+    f32SogiOutput stOutput;
+    f32SogiOutput stOtherOutput;
     for (int iIndex = 0; iIndex < 50; ++iIndex)
     {
         TEST_CHECK(stepSogiF32(&stState, 1.0F, &stOutput) == CONTROL_OK);

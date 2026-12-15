@@ -17,7 +17,9 @@
 int main(void)
 {
     double f64Alpha = -expm1(-6.283185307179586 * 20.0 * (double)0.001F);
-    double f64Filtered = 0.0, f64Integral = 0.0, f64Duty = 0.0;
+    double f64Filtered = 0.0;
+    double f64Integral = 0.0;
+    double f64Duty = 0.0;
     for (int iSample = 0; iSample < 500; ++iSample)
     {
         double f64Voltage = (2048 + iSample) * (double)(3.3F / 4095.0F);
@@ -33,7 +35,8 @@ int main(void)
         }
         f64Duty = fmin((double)0.95F, fmax(0.0, f64Proportional + f64Integral));
     }
-    float f32Duty = -1.0F, f32Other;
+    float f32Duty = -1.0F;
+    float f32Other;
     TEST_CHECK(runControlLoopF32(&f32Duty) == CONTROL_OK);
     TEST_CHECK(checkNearF32(f32Duty, (float)f64Duty, 1e-6F, 1e-5F));
     TEST_CHECK(f32Duty >= 0.0F && f32Duty <= 0.95F);

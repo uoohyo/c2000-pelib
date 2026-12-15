@@ -28,7 +28,8 @@ static int checkTracking(float f32InitialHz, float f32Amplitude, FILE* pstRefere
     for (int iSegment = 0; iSegment < 3; ++iSegment)
     {
         float f32Target = f32InitialHz + (iSegment == 1 ? 5.0F : 0.0F);
-        float f32Minimum = FLT_MAX, f32Maximum = -FLT_MAX;
+        float f32Minimum = FLT_MAX;
+        float f32Maximum = -FLT_MAX;
         int   iLastOutside = -1;
         for (int iSample = 0; iSample < 30000; ++iSample)
         {
@@ -51,7 +52,12 @@ static int checkTracking(float f32InitialHz, float f32Amplitude, FILE* pstRefere
                (double)f32InitialHz, (double)f32Amplitude, (double)f32Target,
                (double)(iLastOutside + 1) * stConfig.f32SampleTimeSec,
                (double)(f32Maximum - f32Minimum), (double)stOutput.f32EstimatedFrequencyHz);
-        double f64Initial, f64Amplitude, f64Target, f64Final, f64Ripple, f64Settle;
+        double f64Initial;
+        double f64Amplitude;
+        double f64Target;
+        double f64Final;
+        double f64Ripple;
+        double f64Settle;
         TEST_CHECK(fscanf(pstReference, "%lf,%lf,%lf,%lf,%lf,%lf", &f64Initial, &f64Amplitude,
                           &f64Target, &f64Final, &f64Ripple, &f64Settle) == 6);
         TEST_CHECK((float)f64Initial == f32InitialHz && (float)f64Amplitude == f32Amplitude &&
@@ -96,9 +102,12 @@ static int checkReference(void)
     f32SogiFllConfig stConfig = {50.0F, 40.0F, 70.0F, 1.41421356237F, 10000.0F, 0.0001F, 0.05F};
     f32SogiFllState  stState;
     TEST_CHECK(initSogiFllF32(&stState, &stConfig) == CONTROL_OK);
-    int    iRows = 0, iEnabled;
+    int    iRows = 0;
+    int    iEnabled;
     float  f32Input;
-    double f64D, f64Q, f64Frequency;
+    double f64D;
+    double f64Q;
+    double f64Frequency;
     while (fscanf(pstFile, "%f,%lf,%lf,%lf,%d", &f32Input, &f64D, &f64Q, &f64Frequency,
                   &iEnabled) == 5)
     {
@@ -131,13 +140,16 @@ int main(void)
     }
     TEST_CHECK(fclose(pstTracking) == 0);
     f32SogiFllConfig stConfig = {50.0F, 40.0F, 70.0F, 1.41421356237F, 10000.0F, 0.0001F, 0.05F};
-    f32SogiFllState  stState, stOther, stBefore;
+    f32SogiFllState  stState;
+    f32SogiFllState  stOther;
+    f32SogiFllState  stBefore;
     memset(&stState, 0xA5, sizeof(stState));
     memset(&stOther, 0x5A, sizeof(stOther));
     TEST_CHECK(initSogiFllF32(&stState, &stConfig) == CONTROL_OK);
     TEST_CHECK(initSogiFllF32(&stOther, &stConfig) == CONTROL_OK);
     stConfig.f32Gamma = 1.0F;
-    f32SogiFllOutput stOutput = {0}, stOtherOutput;
+    f32SogiFllOutput stOutput = {0};
+    f32SogiFllOutput stOtherOutput;
     for (int iIndex = 0; iIndex < 500; ++iIndex)
     {
         float f32Input = sinf(0.037F * iIndex);
@@ -212,7 +224,8 @@ int main(void)
     for (int iMode = 0; iMode < 4; ++iMode)
     {
         TEST_CHECK(resetSogiFllF32(&stState) == CONTROL_OK);
-        float f32Minimum = FLT_MAX, f32Maximum = -FLT_MAX;
+        float f32Minimum = FLT_MAX;
+        float f32Maximum = -FLT_MAX;
         for (int iIndex = 0; iIndex < 30000; ++iIndex)
         {
             double f64Phase = 6.283185307179586 * (iMode < 2 ? (iMode == 0 ? 30.0 : 80.0) : 50.0) *

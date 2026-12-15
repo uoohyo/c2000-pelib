@@ -20,7 +20,7 @@ _Static_assert(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128,
  */
 typedef enum
 {
-    CONTROL_OK = 0,           ///< The operation completed, including normal saturation.
+    CONTROL_OK = 0,           ///< Success, including normal saturation.
     CONTROL_INVALID_ARGUMENT, ///< A pointer, input, or configuration is invalid.
     CONTROL_NUMERIC_ERROR     ///< A calculation or coefficient is not representable.
 } CONTROL_STATUS;
