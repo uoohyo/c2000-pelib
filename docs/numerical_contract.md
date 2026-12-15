@@ -379,3 +379,23 @@ pi constant; very large inputs retain only their representable phase information
 operation computes `2*sin(theta)*cos(theta)` and `cos(theta)^2-sin(theta)^2`, avoiding
 an overflowing `2*theta`. It does not reconstruct phase information lost in an input value.
 All angle operations preserve outputs on failure and have no hidden state.
+
+## Independent sequence extraction
+
+`extractSequenceF32/F64` accepts alpha/beta SOGI value pairs with lagging quadrature and
+returns positive/negative stationary planes. For positive rotation alpha=cos(theta),
+beta=sin(theta), the equations are:
+
+```text
+alphaPositive = (alphaInPhase - betaQuadrature)/2
+betaPositive  = (alphaQuadrature + betaInPhase)/2
+alphaNegative = (alphaInPhase + betaQuadrature)/2
+betaNegative  = (betaInPhase - alphaQuadrature)/2
+```
+
+Both zero-sequence components are zero because two axes contain no common-mode input.
+The operation has no filter/tracker state and no frequency adaptation. Scaling operands
+by one half before addition avoids intermediate overflow for finite large inputs. Signals
+must have matching units and quadrature convention. Pure/mixed rotations and reconstruction
+are checked against 640 independently generated rotating-phasor vectors in each precision.
+Sequence extraction does not remove SOGI's DC quadrature response.

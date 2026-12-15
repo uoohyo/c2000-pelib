@@ -646,6 +646,24 @@ CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
     return CONTROL_OK;
 }
 
+CONTROL_STATUS extractSequenceF32(const f32SogiOutput* pstAlpha, const f32SogiOutput* pstBeta,
+                                  f32SequenceOutput* pstOutput)
+{
+    if (pstAlpha == NULL || pstBeta == NULL || pstOutput == NULL ||
+        !isfinite(pstAlpha->f32InPhase) || !isfinite(pstAlpha->f32Quadrature) ||
+        !isfinite(pstBeta->f32InPhase) || !isfinite(pstBeta->f32Quadrature))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SequenceOutput stResult = {
+        {0.5F * pstAlpha->f32InPhase - 0.5F * pstBeta->f32Quadrature,
+         0.5F * pstAlpha->f32Quadrature + 0.5F * pstBeta->f32InPhase, 0.0F},
+        {0.5F * pstAlpha->f32InPhase + 0.5F * pstBeta->f32Quadrature,
+         0.5F * pstBeta->f32InPhase - 0.5F * pstAlpha->f32Quadrature, 0.0F}};
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS initLpf1F64(f64Lpf1State* pstState, double f64CutoffHz, double f64SampleTimeSec)
@@ -1253,6 +1271,23 @@ CONTROL_STATUS stepSogiFllF64(f64SogiFllState* pstState, double f64InputPu,
     stResult.f64EstimatedFrequencyHz = stFrequency.f64EstimatedFrequencyHz;
     stResult.u16AdaptationEnabled = stFrequency.u16AdaptationEnabled;
     *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS extractSequenceF64(const f64SogiOutput* pstAlpha, const f64SogiOutput* pstBeta,
+                                  f64SequenceOutput* pstOutput)
+{
+    if (pstAlpha == NULL || pstBeta == NULL || pstOutput == NULL ||
+        !isfinite(pstAlpha->f64InPhase) || !isfinite(pstAlpha->f64Quadrature) ||
+        !isfinite(pstBeta->f64InPhase) || !isfinite(pstBeta->f64Quadrature))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SequenceOutput stResult = {{0.5 * pstAlpha->f64InPhase - 0.5 * pstBeta->f64Quadrature,
+                                   0.5 * pstAlpha->f64Quadrature + 0.5 * pstBeta->f64InPhase, 0.0},
+                                  {0.5 * pstAlpha->f64InPhase + 0.5 * pstBeta->f64Quadrature,
+                                   0.5 * pstBeta->f64InPhase - 0.5 * pstAlpha->f64Quadrature, 0.0}};
     *pstOutput = stResult;
     return CONTROL_OK;
 }

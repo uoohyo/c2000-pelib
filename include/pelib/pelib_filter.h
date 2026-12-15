@@ -13,6 +13,7 @@
 
 // Library
 #include "pelib_status.h"
+#include "pelib_frame.h"
 
 /*!
  * @struct f32Lpf1State
@@ -506,6 +507,26 @@ CONTROL_STATUS resetSogiFllF32(f32SogiFllState* pstState);
  */
 CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
                               f32SogiFllOutput* pstOutput);
+
+/*! @struct f32SequenceOutput
+ * @brief Positive/negative stationary planes from orthogonal SOGI values; zero sequence is zero.
+ */
+typedef struct
+{
+    f32Stationary stPositive; ///< Counterclockwise positive sequence in input units.
+    f32Stationary stNegative; ///< Clockwise negative sequence in input units.
+} f32SequenceOutput;
+
+/*!
+ * @fn extractSequenceF32
+ * @brief Separate sequences from independent in-phase and lagging-quadrature axis values.
+ * @param[in] pstAlpha Finite alpha-axis SOGI outputs.
+ * @param[in] pstBeta Finite beta-axis SOGI outputs using the same units.
+ * @param[out] pstOutput Separate sequence values, preserved on failure.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS extractSequenceF32(const f32SogiOutput* pstAlpha, const f32SogiOutput* pstBeta,
+                                  f32SequenceOutput* pstOutput);
 
 #if PELIB_ENABLE_F64
 
@@ -1001,6 +1022,26 @@ CONTROL_STATUS resetSogiFllF64(f64SogiFllState* pstState);
  */
 CONTROL_STATUS stepSogiFllF64(f64SogiFllState* pstState, double f64InputPu,
                               f64SogiFllOutput* pstOutput);
+
+/*! @struct f64SequenceOutput
+ * @brief Positive/negative stationary planes from orthogonal SOGI values; zero sequence is zero.
+ */
+typedef struct
+{
+    f64Stationary stPositive; ///< Counterclockwise positive sequence in input units.
+    f64Stationary stNegative; ///< Clockwise negative sequence in input units.
+} f64SequenceOutput;
+
+/*!
+ * @fn extractSequenceF64
+ * @brief Separate sequences from independent in-phase and lagging-quadrature axis values.
+ * @param[in] pstAlpha Finite alpha-axis SOGI outputs.
+ * @param[in] pstBeta Finite beta-axis SOGI outputs using the same units.
+ * @param[out] pstOutput Separate sequence values, preserved on failure.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS extractSequenceF64(const f64SogiOutput* pstAlpha, const f64SogiOutput* pstBeta,
+                                  f64SequenceOutput* pstOutput);
 
 #endif // PELIB_ENABLE_F64
 
