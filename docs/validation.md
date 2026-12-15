@@ -106,3 +106,21 @@ Final error must be below 0.1 Hz and final-window ripple below 0.02 Hz; unit amp
 must settle within one second. Low-signal hold/recovery, clamp limits, phase steps, DC,
 harmonics and late retuning failures are checked separately. Standalone FLL tests cover
 threshold values whose square would overflow or underflow binary64.
+
+## SRF and SOGI PLL tracking
+
+`test_sync_pll` and its F64 counterpart independently integrate the source phase for
+50→55→50 Hz and 60→65→60 Hz. Each segment lasts two seconds at Ts=0.0001 s.
+The middle segment adds 0.4 rad of phase and reduces amplitude from 1 to 0.2; the last
+restores amplitude to 1. The source starts at 0.4 rad and the loop at 0.2 rad.
+Loop tuning is Kp=80 rad/s per detector unit, Ki=1600 rad/s squared per detector unit,
+correction LPF cutoff=100 Hz, frequency bounds=40–70 Hz, minimum amplitude=0.05 and
+SOGI damping=sqrt(2). Both loops stay within 0.1 Hz and one degree from 1.5 seconds after
+each transition to the end of that segment. Phase comparison accounts for the returned
+next-sample timestamp.
+
+Tests also cover one second of zero input, two seconds of restoration, exact threshold
+inclusion, preserved PI/filter histories during hold, coordinated reset, extreme/nonfinite
+signals and failed retuning after successful signal/loop updates. Host convergence for
+these specified signals does not establish synchronization under arbitrary harmonics,
+unbalance or a physical power-stage control loop.

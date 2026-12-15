@@ -144,6 +144,142 @@ CONTROL_STATUS stepPllF32(f32PllState* pstState, float f32DetectorError, f32PllO
     return CONTROL_OK;
 }
 
+CONTROL_STATUS initSrfPllF32(f32SrfPllState* pstState, const f32SrfPllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL || !isfinite(pstConfig->f32MinAmplitude) ||
+        pstConfig->f32MinAmplitude <= 0.0F)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SrfPllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = initPllF32(&stCandidate.stLoop, &pstConfig->stLoop);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetSrfPllF32(f32SrfPllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SrfPllConfig stConfig = pstState->stConfig;
+    return initSrfPllF32(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepSrfPllF32(f32SrfPllState* pstState, const f32Stationary* pstInput,
+                             f32SrfPllOutput* pstOutput)
+{
+    if (pstState == NULL || pstInput == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float          f32Magnitude;
+    CONTROL_STATUS eStatus = magnitudeStationaryF32(pstInput, &f32Magnitude);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32SrfPllState  stCandidate = *pstState;
+    f32SrfPllOutput stResult = {0};
+    eStatus = parkF32(pstInput, stCandidate.stLoop.stAngle.f32Rad, &stResult.stSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (f32Magnitude >= stCandidate.stConfig.f32MinAmplitude)
+    {
+        float f32Error = stResult.stSignal.f32Q / f32Magnitude;
+        eStatus = stepPllF32(&stCandidate.stLoop, f32Error, &stResult.stLoop);
+        stResult.u16TrackingEnabled = 1;
+    }
+    else
+    {
+        eStatus = holdPllF32(&stCandidate.stLoop, &stResult.stLoop);
+    }
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initSogiPllF32(f32SogiPllState* pstState, const f32SogiPllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SogiPllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = initSrfPllF32(&stCandidate.stSrf, &pstConfig->stSrf);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32SogiConfig stSogiConfig = {pstConfig->stSrf.stLoop.f32NominalFrequencyHz,
+                                  pstConfig->f32GainK, pstConfig->stSrf.stLoop.f32SampleTimeSec};
+    eStatus = initSogiF32(&stCandidate.stSogi, &stSogiConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetSogiPllF32(f32SogiPllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SogiPllConfig stConfig = pstState->stConfig;
+    return initSogiPllF32(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepSogiPllF32(f32SogiPllState* pstState, float f32Input,
+                              f32SogiPllOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f32Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32SogiPllState  stCandidate = *pstState;
+    f32SogiPllOutput stResult;
+    CONTROL_STATUS   eStatus = stepSogiF32(&stCandidate.stSogi, f32Input, &stResult.stSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32Stationary stStationary = {stResult.stSignal.f32InPhase, stResult.stSignal.f32Quadrature,
+                                  0.0F};
+    eStatus = stepSrfPllF32(&stCandidate.stSrf, &stStationary, &stResult.stTracking);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (stResult.stTracking.u16TrackingEnabled == 1)
+    {
+        eStatus =
+            updateSogiFrequencyF32(&stCandidate.stSogi, stResult.stTracking.stLoop.f32FrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS initPllF64(f64PllState* pstState, const f64PllConfig* pstConfig)
@@ -270,6 +406,142 @@ CONTROL_STATUS stepPllF64(f64PllState* pstState, double f64DetectorError, f64Pll
     if (eStatus != CONTROL_OK)
     {
         return eStatus;
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initSrfPllF64(f64SrfPllState* pstState, const f64SrfPllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL || !isfinite(pstConfig->f64MinAmplitude) ||
+        pstConfig->f64MinAmplitude <= 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SrfPllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = initPllF64(&stCandidate.stLoop, &pstConfig->stLoop);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetSrfPllF64(f64SrfPllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SrfPllConfig stConfig = pstState->stConfig;
+    return initSrfPllF64(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepSrfPllF64(f64SrfPllState* pstState, const f64Stationary* pstInput,
+                             f64SrfPllOutput* pstOutput)
+{
+    if (pstState == NULL || pstInput == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double         f64Magnitude;
+    CONTROL_STATUS eStatus = magnitudeStationaryF64(pstInput, &f64Magnitude);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64SrfPllState  stCandidate = *pstState;
+    f64SrfPllOutput stResult = {0};
+    eStatus = parkF64(pstInput, stCandidate.stLoop.stAngle.f64Rad, &stResult.stSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (f64Magnitude >= stCandidate.stConfig.f64MinAmplitude)
+    {
+        double f64Error = stResult.stSignal.f64Q / f64Magnitude;
+        eStatus = stepPllF64(&stCandidate.stLoop, f64Error, &stResult.stLoop);
+        stResult.u16TrackingEnabled = 1;
+    }
+    else
+    {
+        eStatus = holdPllF64(&stCandidate.stLoop, &stResult.stLoop);
+    }
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initSogiPllF64(f64SogiPllState* pstState, const f64SogiPllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiPllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = initSrfPllF64(&stCandidate.stSrf, &pstConfig->stSrf);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64SogiConfig stSogiConfig = {pstConfig->stSrf.stLoop.f64NominalFrequencyHz,
+                                  pstConfig->f64GainK, pstConfig->stSrf.stLoop.f64SampleTimeSec};
+    eStatus = initSogiF64(&stCandidate.stSogi, &stSogiConfig);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetSogiPllF64(f64SogiPllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiPllConfig stConfig = pstState->stConfig;
+    return initSogiPllF64(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepSogiPllF64(f64SogiPllState* pstState, double f64Input,
+                              f64SogiPllOutput* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL || !isfinite(f64Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64SogiPllState  stCandidate = *pstState;
+    f64SogiPllOutput stResult;
+    CONTROL_STATUS   eStatus = stepSogiF64(&stCandidate.stSogi, f64Input, &stResult.stSignal);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64Stationary stStationary = {stResult.stSignal.f64InPhase, stResult.stSignal.f64Quadrature,
+                                  0.0};
+    eStatus = stepSrfPllF64(&stCandidate.stSrf, &stStationary, &stResult.stTracking);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    if (stResult.stTracking.u16TrackingEnabled == 1)
+    {
+        eStatus =
+            updateSogiFrequencyF64(&stCandidate.stSogi, stResult.stTracking.stLoop.f64FrequencyHz);
+        if (eStatus != CONTROL_OK)
+        {
+            return eStatus;
+        }
     }
     *pstState = stCandidate;
     *pstOutput = stResult;

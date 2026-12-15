@@ -422,3 +422,23 @@ returns the phase advanced by the estimated frequency times Ts, for the next sam
 histories. A zero detector error is not equivalent to hold because it can change correction
 filter output. Compositions use hold when their amplitude gate is closed. Neither operation
 claims phase lock or protection status. Failures preserve the entire state and result.
+
+## SRF and SOGI phase detectors
+
+`f32SrfPllConfig`/`f64SrfPllConfig` adds a positive minimum planar amplitude to basic
+loop settings. SRF rotates the current stationary input using the entry phase and supplies
+`q/hypot(alpha,beta)` to the basic loop. A magnitude equal to the threshold enables tracking;
+below it, `holdPll` advances phase while preserving correction histories. Zero sequence
+passes through the detector-frame output and does not affect normalization. An unrepresentable
+magnitude or rotated component returns a numeric error, with no state changes.
+
+The SOGI-PLL composition uses in-phase output as alpha and lagging quadrature as beta.
+A scalar cosine has zero phase at its positive peak. The SOGI is initialized at the loop's
+nominal frequency and retuned through its public API after successful tracking; current
+outputs use the entry coefficients. Low-signal decisions use the filtered pair, so after
+input loss the gate can remain enabled during SOGI decay. This is signal processing, not
+instantaneous loss detection. Reset restores the initial SOGI frequency and phase together.
+
+Both compositions expose current detector signals, next-sample phase/frequency and the
+amplitude-gate flag. The flag does not assert lock. A failure after signal filtering, loop
+advancement or retuning preserves all participating state and outputs.

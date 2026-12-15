@@ -85,6 +85,122 @@ CONTROL_STATUS stepPllF32(f32PllState* pstState, float f32DetectorError, f32PllO
  */
 CONTROL_STATUS holdPllF32(f32PllState* pstState, f32PllOutput* pstOutput);
 
+/*! @struct f32SrfPllConfig
+ * @brief Positive-sequence phase detector settings in application input units.
+ */
+typedef struct
+{
+    f32PllConfig stLoop;   ///< Detector-independent loop tuning.
+    float f32MinAmplitude; ///< Positive planar magnitude threshold; equality enables tracking.
+} f32SrfPllConfig;
+
+/*! @struct f32SrfPllState
+ * @brief Configured SRF detector and owned phase loop.
+ */
+typedef struct
+{
+    f32SrfPllConfig stConfig; ///< Owned configuration for reset.
+    f32PllState     stLoop;   ///< Phase trajectory and correction histories.
+} f32SrfPllState;
+
+/*! @struct f32SrfPllOutput
+ * @brief Current detector-frame values and next-sample phase trajectory.
+ */
+typedef struct
+{
+    f32PllOutput stLoop; ///< Next-sample angle and bounded frequency.
+    f32Rotating
+             stSignal; ///< Current signal rotated using the entry phase; zero sequence preserved.
+    uint16_t u16TrackingEnabled; ///< One when amplitude permits correction; not a lock indication.
+} f32SrfPllOutput;
+
+/*! @struct f32SogiPllConfig
+ * @brief Single-channel orthogonal-signal and phase-loop configuration.
+ */
+typedef struct
+{
+    f32SrfPllConfig stSrf;    ///< Normalized detector and phase loop.
+    float           f32GainK; ///< Positive SOGI damping gain.
+} f32SogiPllConfig;
+
+/*! @struct f32SogiPllState
+ * @brief Optional single-channel SOGI and SRF-PLL composition.
+ */
+typedef struct
+{
+    f32SogiPllConfig stConfig; ///< Owned configuration for coordinated reset.
+    f32SogiState     stSogi;   ///< Signal filter, retuned for the next sample.
+    f32SrfPllState   stSrf;    ///< Normalized detector and loop state.
+} f32SogiPllState;
+
+/*! @struct f32SogiPllOutput
+ * @brief Orthogonal current-sample signals and next-sample phase estimate.
+ */
+typedef struct
+{
+    f32SogiOutput   stSignal;   ///< In-phase alpha and lagging-quadrature beta.
+    f32SrfPllOutput stTracking; ///< Current detector frame, next phase and amplitude gate.
+} f32SogiPllOutput;
+
+/*!
+ * @fn initSrfPllF32
+ * @brief Initialize configured detector and phase trajectory with cleared histories.
+ * @param[out] pstState Separate caller-owned state, preserved on failure.
+ * @param[in] pstConfig Separate detector and loop configuration, copied on success.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initSrfPllF32(f32SrfPllState* pstState, const f32SrfPllConfig* pstConfig);
+
+/*!
+ * @fn resetSrfPllF32
+ * @brief Restore configured initial phase/frequency and clear all histories together.
+ * @param[in,out] pstState Initialized composition; preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetSrfPllF32(f32SrfPllState* pstState);
+
+/*!
+ * @fn stepSrfPllF32
+ * @brief Normalize the detector above its amplitude threshold; otherwise hold correction and
+ * advance phase.
+ * @param[in,out] pstState Initialized composition, updated transactionally.
+ * @param[in] pstInput Finite stationary input in consistent application units.
+ * @param[out] pstOutput Separate result; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSrfPllF32(f32SrfPllState* pstState, const f32Stationary* pstInput,
+                             f32SrfPllOutput* pstOutput);
+
+/*!
+ * @fn initSogiPllF32
+ * @brief Initialize configured detector and phase trajectory with cleared histories.
+ * @param[out] pstState Separate caller-owned state, preserved on failure.
+ * @param[in] pstConfig Separate detector and loop configuration, copied on success.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initSogiPllF32(f32SogiPllState* pstState, const f32SogiPllConfig* pstConfig);
+
+/*!
+ * @fn resetSogiPllF32
+ * @brief Restore configured initial phase/frequency and clear all histories together.
+ * @param[in,out] pstState Initialized composition; preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetSogiPllF32(f32SogiPllState* pstState);
+
+/*!
+ * @fn stepSogiPllF32
+ * @brief Normalize the detector above its amplitude threshold; otherwise hold correction and
+ * advance phase.
+ * @param[in,out] pstState Initialized composition, updated transactionally.
+ * @param[in] f32Input Finite single-channel sample; cosine input has zero phase at its positive
+ * peak.
+ * @param[out] pstOutput Separate result; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSogiPllF32(f32SogiPllState* pstState, float f32Input,
+                              f32SogiPllOutput* pstOutput);
+
 #if PELIB_ENABLE_F64
 
 /*! @struct f64PllConfig
@@ -159,6 +275,122 @@ CONTROL_STATUS stepPllF64(f64PllState* pstState, double f64DetectorError, f64Pll
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
  */
 CONTROL_STATUS holdPllF64(f64PllState* pstState, f64PllOutput* pstOutput);
+
+/*! @struct f64SrfPllConfig
+ * @brief Positive-sequence phase detector settings in application input units.
+ */
+typedef struct
+{
+    f64PllConfig stLoop;    ///< Detector-independent loop tuning.
+    double f64MinAmplitude; ///< Positive planar magnitude threshold; equality enables tracking.
+} f64SrfPllConfig;
+
+/*! @struct f64SrfPllState
+ * @brief Configured SRF detector and owned phase loop.
+ */
+typedef struct
+{
+    f64SrfPllConfig stConfig; ///< Owned configuration for reset.
+    f64PllState     stLoop;   ///< Phase trajectory and correction histories.
+} f64SrfPllState;
+
+/*! @struct f64SrfPllOutput
+ * @brief Current detector-frame values and next-sample phase trajectory.
+ */
+typedef struct
+{
+    f64PllOutput stLoop; ///< Next-sample angle and bounded frequency.
+    f64Rotating
+             stSignal; ///< Current signal rotated using the entry phase; zero sequence preserved.
+    uint16_t u16TrackingEnabled; ///< One when amplitude permits correction; not a lock indication.
+} f64SrfPllOutput;
+
+/*! @struct f64SogiPllConfig
+ * @brief Single-channel orthogonal-signal and phase-loop configuration.
+ */
+typedef struct
+{
+    f64SrfPllConfig stSrf;    ///< Normalized detector and phase loop.
+    double          f64GainK; ///< Positive SOGI damping gain.
+} f64SogiPllConfig;
+
+/*! @struct f64SogiPllState
+ * @brief Optional single-channel SOGI and SRF-PLL composition.
+ */
+typedef struct
+{
+    f64SogiPllConfig stConfig; ///< Owned configuration for coordinated reset.
+    f64SogiState     stSogi;   ///< Signal filter, retuned for the next sample.
+    f64SrfPllState   stSrf;    ///< Normalized detector and loop state.
+} f64SogiPllState;
+
+/*! @struct f64SogiPllOutput
+ * @brief Orthogonal current-sample signals and next-sample phase estimate.
+ */
+typedef struct
+{
+    f64SogiOutput   stSignal;   ///< In-phase alpha and lagging-quadrature beta.
+    f64SrfPllOutput stTracking; ///< Current detector frame, next phase and amplitude gate.
+} f64SogiPllOutput;
+
+/*!
+ * @fn initSrfPllF64
+ * @brief Initialize configured detector and phase trajectory with cleared histories.
+ * @param[out] pstState Separate caller-owned state, preserved on failure.
+ * @param[in] pstConfig Separate detector and loop configuration, copied on success.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initSrfPllF64(f64SrfPllState* pstState, const f64SrfPllConfig* pstConfig);
+
+/*!
+ * @fn resetSrfPllF64
+ * @brief Restore configured initial phase/frequency and clear all histories together.
+ * @param[in,out] pstState Initialized composition; preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetSrfPllF64(f64SrfPllState* pstState);
+
+/*!
+ * @fn stepSrfPllF64
+ * @brief Normalize the detector above its amplitude threshold; otherwise hold correction and
+ * advance phase.
+ * @param[in,out] pstState Initialized composition, updated transactionally.
+ * @param[in] pstInput Finite stationary input in consistent application units.
+ * @param[out] pstOutput Separate result; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSrfPllF64(f64SrfPllState* pstState, const f64Stationary* pstInput,
+                             f64SrfPllOutput* pstOutput);
+
+/*!
+ * @fn initSogiPllF64
+ * @brief Initialize configured detector and phase trajectory with cleared histories.
+ * @param[out] pstState Separate caller-owned state, preserved on failure.
+ * @param[in] pstConfig Separate detector and loop configuration, copied on success.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initSogiPllF64(f64SogiPllState* pstState, const f64SogiPllConfig* pstConfig);
+
+/*!
+ * @fn resetSogiPllF64
+ * @brief Restore configured initial phase/frequency and clear all histories together.
+ * @param[in,out] pstState Initialized composition; preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetSogiPllF64(f64SogiPllState* pstState);
+
+/*!
+ * @fn stepSogiPllF64
+ * @brief Normalize the detector above its amplitude threshold; otherwise hold correction and
+ * advance phase.
+ * @param[in,out] pstState Initialized composition, updated transactionally.
+ * @param[in] f64Input Finite single-channel sample; cosine input has zero phase at its positive
+ * peak.
+ * @param[out] pstOutput Separate result; state and output are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSogiPllF64(f64SogiPllState* pstState, double f64Input,
+                              f64SogiPllOutput* pstOutput);
 
 #endif // PELIB_ENABLE_F64
 
