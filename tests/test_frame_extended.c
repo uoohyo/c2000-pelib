@@ -96,8 +96,14 @@ int main(void)
     TEST_CHECK(checkNearF32(stRotating.f32D, 1.0F, 1e-6F, 0.0F));
     TEST_CHECK(checkNearF32(stRotating.f32Q, 0.0F, 1e-6F, 0.0F));
     TEST_CHECK(stRotating.f32Zero == 0.3F);
+    TEST_CHECK(decoupleRotatingSinCosF32(&stMeasured, &stOpposite, &stSinCos, &stRotating) ==
+               CONTROL_OK);
+    TEST_CHECK(checkNearF32(stRotating.f32D, 1.0F, 1e-6F, 0.0F));
+    TEST_CHECK(checkNearF32(stRotating.f32Q, 0.0F, 1e-6F, 0.0F));
     f32Rotating stRotatingSaved = stRotating;
     stSinCos.f32Cos = NAN;
+    TEST_CHECK(decoupleRotatingSinCosF32(&stMeasured, &stOpposite, &stSinCos, &stRotating) ==
+               CONTROL_INVALID_ARGUMENT);
     TEST_CHECK(parkSinCosF32(&stStationary, &stSinCos, &stRotating) == CONTROL_INVALID_ARGUMENT);
     TEST_CHECK(decoupleRotatingF32(&stMeasured, &stOpposite, INFINITY, &stRotating) ==
                CONTROL_INVALID_ARGUMENT);

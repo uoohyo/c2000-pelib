@@ -280,6 +280,148 @@ CONTROL_STATUS stepSogiPllF32(f32SogiPllState* pstState, float f32Input,
     return CONTROL_OK;
 }
 
+CONTROL_STATUS initDsrfPllF32(f32DsrfPllState* pstState, const f32DsrfPllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL || !isfinite(pstConfig->stSrf.f32MinAmplitude) ||
+        pstConfig->stSrf.f32MinAmplitude <= 0.0F)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32DsrfPllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = initPllF32(&stCandidate.stLoop, &pstConfig->stSrf.stLoop);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = initLpf1F32(&stCandidate.stPositiveD, pstConfig->f32SequenceCutoffHz,
+                          pstConfig->stSrf.stLoop.f32SampleTimeSec);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stCandidate.stPositiveQ = stCandidate.stPositiveD;
+    stCandidate.stNegativeD = stCandidate.stPositiveD;
+    stCandidate.stNegativeQ = stCandidate.stPositiveD;
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetDsrfPllF32(f32DsrfPllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f32DsrfPllConfig stConfig = pstState->stConfig;
+    return initDsrfPllF32(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepDsrfPllF32(f32DsrfPllState* pstState, const f32Stationary* pstInput,
+                              f32DsrfPllOutput* pstOutput)
+{
+    if (pstState == NULL || pstInput == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float          f32InputMagnitude;
+    CONTROL_STATUS eStatus = magnitudeStationaryF32(pstInput, &f32InputMagnitude);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32DsrfPllState  stCandidate = *pstState;
+    f32DsrfPllOutput stResult = {0};
+    float            f32Angle = stCandidate.stLoop.stAngle.f32Rad;
+    eStatus = parkF32(pstInput, f32Angle, &stResult.stPositiveRaw);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = parkNegativeF32(pstInput, f32Angle, &stResult.stNegativeRaw);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32Rotating stPreviousPositive = {pstState->stPositiveD.f32Output,
+                                      pstState->stPositiveQ.f32Output, 0.0F};
+    f32Rotating stPreviousNegative = {pstState->stNegativeD.f32Output,
+                                      pstState->stNegativeQ.f32Output, 0.0F};
+    f32SinCos   stRelative;
+    eStatus = trigonometricDoubleAngleF32(f32Angle, &stRelative);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = decoupleRotatingSinCosF32(&stResult.stPositiveRaw, &stPreviousNegative, &stRelative,
+                                        &stResult.stPositive);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stRelative.f32Sin = -stRelative.f32Sin;
+    eStatus = decoupleRotatingSinCosF32(&stResult.stNegativeRaw, &stPreviousPositive, &stRelative,
+                                        &stResult.stNegative);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F32(&stCandidate.stPositiveD, stResult.stPositive.f32D,
+                          &stResult.stPositiveFiltered.f32D);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F32(&stCandidate.stPositiveQ, stResult.stPositive.f32Q,
+                          &stResult.stPositiveFiltered.f32Q);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F32(&stCandidate.stNegativeD, stResult.stNegative.f32D,
+                          &stResult.stNegativeFiltered.f32D);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F32(&stCandidate.stNegativeQ, stResult.stNegative.f32Q,
+                          &stResult.stNegativeFiltered.f32Q);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stResult.stPositiveFiltered.f32Zero = pstInput->f32Zero;
+    stResult.stNegativeFiltered.f32Zero = pstInput->f32Zero;
+    float f32PositiveMagnitude;
+    eStatus = magnitudeRotatingF32(&stResult.stPositiveFiltered, &f32PositiveMagnitude);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    float f32Threshold = stCandidate.stConfig.stSrf.f32MinAmplitude;
+    if (f32InputMagnitude >= f32Threshold && f32PositiveMagnitude >= f32Threshold)
+    {
+        float f32Error = stResult.stPositive.f32Q / f32PositiveMagnitude;
+        if (!isfinite(f32Error))
+        {
+            return CONTROL_NUMERIC_ERROR;
+        }
+        eStatus = stepPllF32(&stCandidate.stLoop, f32Error, &stResult.stLoop);
+        stResult.u16TrackingEnabled = 1;
+    }
+    else
+    {
+        eStatus = holdPllF32(&stCandidate.stLoop, &stResult.stLoop);
+    }
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS initPllF64(f64PllState* pstState, const f64PllConfig* pstConfig)
@@ -542,6 +684,148 @@ CONTROL_STATUS stepSogiPllF64(f64SogiPllState* pstState, double f64Input,
         {
             return eStatus;
         }
+    }
+    *pstState = stCandidate;
+    *pstOutput = stResult;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initDsrfPllF64(f64DsrfPllState* pstState, const f64DsrfPllConfig* pstConfig)
+{
+    if (pstState == NULL || pstConfig == NULL || !isfinite(pstConfig->stSrf.f64MinAmplitude) ||
+        pstConfig->stSrf.f64MinAmplitude <= 0.0)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64DsrfPllState stCandidate = {0};
+    stCandidate.stConfig = *pstConfig;
+    CONTROL_STATUS eStatus = initPllF64(&stCandidate.stLoop, &pstConfig->stSrf.stLoop);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = initLpf1F64(&stCandidate.stPositiveD, pstConfig->f64SequenceCutoffHz,
+                          pstConfig->stSrf.stLoop.f64SampleTimeSec);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stCandidate.stPositiveQ = stCandidate.stPositiveD;
+    stCandidate.stNegativeD = stCandidate.stPositiveD;
+    stCandidate.stNegativeQ = stCandidate.stPositiveD;
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetDsrfPllF64(f64DsrfPllState* pstState)
+{
+    if (pstState == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    f64DsrfPllConfig stConfig = pstState->stConfig;
+    return initDsrfPllF64(pstState, &stConfig);
+}
+
+CONTROL_STATUS stepDsrfPllF64(f64DsrfPllState* pstState, const f64Stationary* pstInput,
+                              f64DsrfPllOutput* pstOutput)
+{
+    if (pstState == NULL || pstInput == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double         f64InputMagnitude;
+    CONTROL_STATUS eStatus = magnitudeStationaryF64(pstInput, &f64InputMagnitude);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64DsrfPllState  stCandidate = *pstState;
+    f64DsrfPllOutput stResult = {0};
+    double           f64Angle = stCandidate.stLoop.stAngle.f64Rad;
+    eStatus = parkF64(pstInput, f64Angle, &stResult.stPositiveRaw);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = parkNegativeF64(pstInput, f64Angle, &stResult.stNegativeRaw);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64Rotating stPreviousPositive = {pstState->stPositiveD.f64Output,
+                                      pstState->stPositiveQ.f64Output, 0.0};
+    f64Rotating stPreviousNegative = {pstState->stNegativeD.f64Output,
+                                      pstState->stNegativeQ.f64Output, 0.0};
+    f64SinCos   stRelative;
+    eStatus = trigonometricDoubleAngleF64(f64Angle, &stRelative);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = decoupleRotatingSinCosF64(&stResult.stPositiveRaw, &stPreviousNegative, &stRelative,
+                                        &stResult.stPositive);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stRelative.f64Sin = -stRelative.f64Sin;
+    eStatus = decoupleRotatingSinCosF64(&stResult.stNegativeRaw, &stPreviousPositive, &stRelative,
+                                        &stResult.stNegative);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F64(&stCandidate.stPositiveD, stResult.stPositive.f64D,
+                          &stResult.stPositiveFiltered.f64D);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F64(&stCandidate.stPositiveQ, stResult.stPositive.f64Q,
+                          &stResult.stPositiveFiltered.f64Q);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F64(&stCandidate.stNegativeD, stResult.stNegative.f64D,
+                          &stResult.stNegativeFiltered.f64D);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = stepLpf1F64(&stCandidate.stNegativeQ, stResult.stNegative.f64Q,
+                          &stResult.stNegativeFiltered.f64Q);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    stResult.stPositiveFiltered.f64Zero = pstInput->f64Zero;
+    stResult.stNegativeFiltered.f64Zero = pstInput->f64Zero;
+    double f64PositiveMagnitude;
+    eStatus = magnitudeRotatingF64(&stResult.stPositiveFiltered, &f64PositiveMagnitude);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    double f64Threshold = stCandidate.stConfig.stSrf.f64MinAmplitude;
+    if (f64InputMagnitude >= f64Threshold && f64PositiveMagnitude >= f64Threshold)
+    {
+        double f64Error = stResult.stPositive.f64Q / f64PositiveMagnitude;
+        if (!isfinite(f64Error))
+        {
+            return CONTROL_NUMERIC_ERROR;
+        }
+        eStatus = stepPllF64(&stCandidate.stLoop, f64Error, &stResult.stLoop);
+        stResult.u16TrackingEnabled = 1;
+    }
+    else
+    {
+        eStatus = holdPllF64(&stCandidate.stLoop, &stResult.stLoop);
+    }
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
     }
     *pstState = stCandidate;
     *pstOutput = stResult;

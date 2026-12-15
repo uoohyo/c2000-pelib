@@ -221,6 +221,20 @@ CONTROL_STATUS inverseParkNegativeF32(const f32Rotating* pstInput, float f32Angl
                                       f32Stationary* pstOutput);
 
 /*!
+ * @fn decoupleRotatingSinCosF32
+ * @brief Subtract opposite-frame leakage using reusable relative-angle coefficients.
+ * @param[in] pstInput Finite measured frame; its zero sequence is preserved.
+ * @param[in] pstOpposite Finite opposite-frame estimate; filtering is external.
+ * @param[in] pstRelative Finite sine/cosine of target angle minus source angle; a unit pair gives a
+ * pure rotation.
+ * @param[out] pstOutput Separate decoupled frame, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS decoupleRotatingSinCosF32(const f32Rotating* pstInput,
+                                         const f32Rotating* pstOpposite,
+                                         const f32SinCos* pstRelative, f32Rotating* pstOutput);
+
+/*!
  * @fn decoupleRotatingF32
  * @brief Subtract the opposite-frame plane rotated by minus the relative angle; preserve input zero
  * sequence.
@@ -502,6 +516,20 @@ CONTROL_STATUS parkNegativeF64(const f64Stationary* pstInput, double f64AngleRad
  */
 CONTROL_STATUS inverseParkNegativeF64(const f64Rotating* pstInput, double f64AngleRad,
                                       f64Stationary* pstOutput);
+
+/*!
+ * @fn decoupleRotatingSinCosF64
+ * @brief Subtract opposite-frame leakage using reusable relative-angle coefficients.
+ * @param[in] pstInput Finite measured frame; its zero sequence is preserved.
+ * @param[in] pstOpposite Finite opposite-frame estimate; filtering is external.
+ * @param[in] pstRelative Finite sine/cosine of target angle minus source angle; a unit pair gives a
+ * pure rotation.
+ * @param[out] pstOutput Separate decoupled frame, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS decoupleRotatingSinCosF64(const f64Rotating* pstInput,
+                                         const f64Rotating* pstOpposite,
+                                         const f64SinCos* pstRelative, f64Rotating* pstOutput);
 
 /*!
  * @fn decoupleRotatingF64

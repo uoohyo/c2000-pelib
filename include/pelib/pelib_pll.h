@@ -201,6 +201,71 @@ CONTROL_STATUS resetSogiPllF32(f32SogiPllState* pstState);
 CONTROL_STATUS stepSogiPllF32(f32SogiPllState* pstState, float f32Input,
                               f32SogiPllOutput* pstOutput);
 
+/*! @struct f32DsrfPllConfig
+ * @brief Dual-frame sequence filtering and positive-sequence phase detector settings.
+ */
+typedef struct
+{
+    f32SrfPllConfig stSrf;     ///< Phase-loop tuning and positive amplitude threshold.
+    float f32SequenceCutoffHz; ///< Positive common cutoff for four sequence LPFs, below Nyquist.
+} f32DsrfPllConfig;
+
+/*! @struct f32DsrfPllState
+ * @brief Caller-owned dual-frame histories and basic phase loop.
+ */
+typedef struct
+{
+    f32DsrfPllConfig stConfig;    ///< Owned settings for coordinated reset.
+    f32PllState      stLoop;      ///< Positive-sequence phase trajectory.
+    f32Lpf1State     stPositiveD; ///< Filtered positive-frame direct component.
+    f32Lpf1State     stPositiveQ; ///< Filtered positive-frame quadrature component.
+    f32Lpf1State     stNegativeD; ///< Filtered negative-frame direct component.
+    f32Lpf1State     stNegativeQ; ///< Filtered negative-frame quadrature component.
+} f32DsrfPllState;
+
+/*! @struct f32DsrfPllOutput
+ * @brief Current raw, decoupled and filtered frame values with next-sample phase.
+ */
+typedef struct
+{
+    f32PllOutput stLoop;        ///< Next-sample phase and frequency.
+    f32Rotating  stPositiveRaw; ///< Input rotated by minus the entry phase.
+    f32Rotating  stNegativeRaw; ///< Input rotated by plus the entry phase.
+    f32Rotating  stPositive; ///< Positive plane after subtracting the previous opposite estimate.
+    f32Rotating  stNegative; ///< Negative plane after subtracting the previous opposite estimate.
+    f32Rotating  stPositiveFiltered; ///< Updated positive d/q LPFs; zero sequence passes through.
+    f32Rotating  stNegativeFiltered; ///< Updated negative d/q LPFs; zero sequence passes through.
+    uint16_t     u16TrackingEnabled; ///< Amplitude gate only; not a lock/protection indication.
+} f32DsrfPllOutput;
+
+/*!
+ * @fn initDsrfPllF32
+ * @brief Initialize four zero sequence-filter histories and the configured phase trajectory.
+ * @param[out] pstState Separate caller-owned state, preserved on failure.
+ * @param[in] pstConfig Separate finite detector and loop settings, copied on success.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initDsrfPllF32(f32DsrfPllState* pstState, const f32DsrfPllConfig* pstConfig);
+
+/*!
+ * @fn resetDsrfPllF32
+ * @brief Clear all histories and restore the configured initial phase/frequency together.
+ * @param[in,out] pstState Initialized composition, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetDsrfPllF32(f32DsrfPllState* pstState);
+
+/*!
+ * @fn stepDsrfPllF32
+ * @brief Decouple with previous opposite-frame estimates, update four LPFs and advance the loop.
+ * @param[in,out] pstState Initialized composition, updated transactionally.
+ * @param[in] pstInput Finite stationary values in consistent application units.
+ * @param[out] pstOutput Separate current frames and next phase; state/output preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepDsrfPllF32(f32DsrfPllState* pstState, const f32Stationary* pstInput,
+                              f32DsrfPllOutput* pstOutput);
+
 #if PELIB_ENABLE_F64
 
 /*! @struct f64PllConfig
@@ -391,6 +456,71 @@ CONTROL_STATUS resetSogiPllF64(f64SogiPllState* pstState);
  */
 CONTROL_STATUS stepSogiPllF64(f64SogiPllState* pstState, double f64Input,
                               f64SogiPllOutput* pstOutput);
+
+/*! @struct f64DsrfPllConfig
+ * @brief Dual-frame sequence filtering and positive-sequence phase detector settings.
+ */
+typedef struct
+{
+    f64SrfPllConfig stSrf;      ///< Phase-loop tuning and positive amplitude threshold.
+    double f64SequenceCutoffHz; ///< Positive common cutoff for four sequence LPFs, below Nyquist.
+} f64DsrfPllConfig;
+
+/*! @struct f64DsrfPllState
+ * @brief Caller-owned dual-frame histories and basic phase loop.
+ */
+typedef struct
+{
+    f64DsrfPllConfig stConfig;    ///< Owned settings for coordinated reset.
+    f64PllState      stLoop;      ///< Positive-sequence phase trajectory.
+    f64Lpf1State     stPositiveD; ///< Filtered positive-frame direct component.
+    f64Lpf1State     stPositiveQ; ///< Filtered positive-frame quadrature component.
+    f64Lpf1State     stNegativeD; ///< Filtered negative-frame direct component.
+    f64Lpf1State     stNegativeQ; ///< Filtered negative-frame quadrature component.
+} f64DsrfPllState;
+
+/*! @struct f64DsrfPllOutput
+ * @brief Current raw, decoupled and filtered frame values with next-sample phase.
+ */
+typedef struct
+{
+    f64PllOutput stLoop;        ///< Next-sample phase and frequency.
+    f64Rotating  stPositiveRaw; ///< Input rotated by minus the entry phase.
+    f64Rotating  stNegativeRaw; ///< Input rotated by plus the entry phase.
+    f64Rotating  stPositive; ///< Positive plane after subtracting the previous opposite estimate.
+    f64Rotating  stNegative; ///< Negative plane after subtracting the previous opposite estimate.
+    f64Rotating  stPositiveFiltered; ///< Updated positive d/q LPFs; zero sequence passes through.
+    f64Rotating  stNegativeFiltered; ///< Updated negative d/q LPFs; zero sequence passes through.
+    uint16_t     u16TrackingEnabled; ///< Amplitude gate only; not a lock/protection indication.
+} f64DsrfPllOutput;
+
+/*!
+ * @fn initDsrfPllF64
+ * @brief Initialize four zero sequence-filter histories and the configured phase trajectory.
+ * @param[out] pstState Separate caller-owned state, preserved on failure.
+ * @param[in] pstConfig Separate finite detector and loop settings, copied on success.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS initDsrfPllF64(f64DsrfPllState* pstState, const f64DsrfPllConfig* pstConfig);
+
+/*!
+ * @fn resetDsrfPllF64
+ * @brief Clear all histories and restore the configured initial phase/frequency together.
+ * @param[in,out] pstState Initialized composition, preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS resetDsrfPllF64(f64DsrfPllState* pstState);
+
+/*!
+ * @fn stepDsrfPllF64
+ * @brief Decouple with previous opposite-frame estimates, update four LPFs and advance the loop.
+ * @param[in,out] pstState Initialized composition, updated transactionally.
+ * @param[in] pstInput Finite stationary values in consistent application units.
+ * @param[out] pstOutput Separate current frames and next phase; state/output preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepDsrfPllF64(f64DsrfPllState* pstState, const f64Stationary* pstInput,
+                              f64DsrfPllOutput* pstOutput);
 
 #endif // PELIB_ENABLE_F64
 

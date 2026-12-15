@@ -294,8 +294,9 @@ CONTROL_STATUS inverseParkNegativeF32(const f32Rotating* pstInput, float f32Angl
     return inverseParkF32(pstInput, -f32AngleRad, pstOutput);
 }
 
-CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotating* pstOpposite,
-                                   float f32RelativeAngleRad, f32Rotating* pstOutput)
+CONTROL_STATUS decoupleRotatingSinCosF32(const f32Rotating* pstInput,
+                                         const f32Rotating* pstOpposite,
+                                         const f32SinCos* pstRelative, f32Rotating* pstOutput)
 {
     if (pstInput == NULL || pstOpposite == NULL || pstOutput == NULL || !isfinite(pstInput->f32D) ||
         !isfinite(pstInput->f32Q) || !isfinite(pstInput->f32Zero))
@@ -304,7 +305,7 @@ CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotatin
     }
     f32Stationary  stOppositePlane = {pstOpposite->f32D, pstOpposite->f32Q, pstOpposite->f32Zero};
     f32Rotating    stLeakage;
-    CONTROL_STATUS eStatus = parkF32(&stOppositePlane, f32RelativeAngleRad, &stLeakage);
+    CONTROL_STATUS eStatus = parkSinCosF32(&stOppositePlane, pstRelative, &stLeakage);
     if (eStatus != CONTROL_OK)
     {
         return eStatus;
@@ -317,6 +318,18 @@ CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotatin
     }
     *pstOutput = stResult;
     return CONTROL_OK;
+}
+
+CONTROL_STATUS decoupleRotatingF32(const f32Rotating* pstInput, const f32Rotating* pstOpposite,
+                                   float f32RelativeAngleRad, f32Rotating* pstOutput)
+{
+    f32SinCos      stRelative;
+    CONTROL_STATUS eStatus = trigonometricF32(f32RelativeAngleRad, &stRelative);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    return decoupleRotatingSinCosF32(pstInput, pstOpposite, &stRelative, pstOutput);
 }
 
 CONTROL_STATUS stepAngleF32(const f32Angle* pstInput, float f32SampleTimeSec, f32Angle* pstOutput)
@@ -700,8 +713,9 @@ CONTROL_STATUS inverseParkNegativeF64(const f64Rotating* pstInput, double f64Ang
     return inverseParkF64(pstInput, -f64AngleRad, pstOutput);
 }
 
-CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotating* pstOpposite,
-                                   double f64RelativeAngleRad, f64Rotating* pstOutput)
+CONTROL_STATUS decoupleRotatingSinCosF64(const f64Rotating* pstInput,
+                                         const f64Rotating* pstOpposite,
+                                         const f64SinCos* pstRelative, f64Rotating* pstOutput)
 {
     if (pstInput == NULL || pstOpposite == NULL || pstOutput == NULL || !isfinite(pstInput->f64D) ||
         !isfinite(pstInput->f64Q) || !isfinite(pstInput->f64Zero))
@@ -710,7 +724,7 @@ CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotatin
     }
     f64Stationary  stOppositePlane = {pstOpposite->f64D, pstOpposite->f64Q, pstOpposite->f64Zero};
     f64Rotating    stLeakage;
-    CONTROL_STATUS eStatus = parkF64(&stOppositePlane, f64RelativeAngleRad, &stLeakage);
+    CONTROL_STATUS eStatus = parkSinCosF64(&stOppositePlane, pstRelative, &stLeakage);
     if (eStatus != CONTROL_OK)
     {
         return eStatus;
@@ -723,6 +737,18 @@ CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotatin
     }
     *pstOutput = stResult;
     return CONTROL_OK;
+}
+
+CONTROL_STATUS decoupleRotatingF64(const f64Rotating* pstInput, const f64Rotating* pstOpposite,
+                                   double f64RelativeAngleRad, f64Rotating* pstOutput)
+{
+    f64SinCos      stRelative;
+    CONTROL_STATUS eStatus = trigonometricF64(f64RelativeAngleRad, &stRelative);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    return decoupleRotatingSinCosF64(pstInput, pstOpposite, &stRelative, pstOutput);
 }
 
 CONTROL_STATUS stepAngleF64(const f64Angle* pstInput, double f64SampleTimeSec, f64Angle* pstOutput)

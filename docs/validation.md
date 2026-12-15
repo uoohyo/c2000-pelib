@@ -124,3 +124,16 @@ inclusion, preserved PI/filter histories during hold, coordinated reset, extreme
 signals and failed retuning after successful signal/loop updates. Host convergence for
 these specified signals does not establish synchronization under arbitrary harmonics,
 unbalance or a physical power-stage control loop.
+
+
+## DSRF PLL tracking
+
+`test_dsrf_pll` and F64 use the SRF/SOGI scenario above with sequence LPFs at 16 Hz.
+Additional inputs contain 30% negative sequence: alpha=`amplitude*1.3*cos(phase)` and
+beta=`amplitude*0.7*sin(phase)`. Both nominal frequencies, the simultaneous middle-segment
+frequency/phase/amplitude change, and restoration meet the same 0.1 Hz/one-degree limits
+from 1.5 seconds onward. Filtered positive d matches the positive amplitude and negative d
+matches the negative amplitude within 0.01 input units; both q components remain within
+0.01. Tests include zero sequence, immediate input-loss gating, restart/reset, invalid
+configuration and controller overflow after all four candidate LPFs have advanced.
+Cached-coefficient decoupling is checked independently in the frame tests.

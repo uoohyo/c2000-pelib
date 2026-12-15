@@ -96,8 +96,14 @@ int main(void)
     TEST_CHECK(checkNearF64(stRotating.f64D, 1.0, 1e-13, 0.0));
     TEST_CHECK(checkNearF64(stRotating.f64Q, 0.0, 1e-13, 0.0));
     TEST_CHECK(stRotating.f64Zero == 0.3);
+    TEST_CHECK(decoupleRotatingSinCosF64(&stMeasured, &stOpposite, &stSinCos, &stRotating) ==
+               CONTROL_OK);
+    TEST_CHECK(checkNearF64(stRotating.f64D, 1.0, 1e-13, 0.0));
+    TEST_CHECK(checkNearF64(stRotating.f64Q, 0.0, 1e-13, 0.0));
     f64Rotating stRotatingSaved = stRotating;
     stSinCos.f64Cos = NAN;
+    TEST_CHECK(decoupleRotatingSinCosF64(&stMeasured, &stOpposite, &stSinCos, &stRotating) ==
+               CONTROL_INVALID_ARGUMENT);
     TEST_CHECK(parkSinCosF64(&stStationary, &stSinCos, &stRotating) == CONTROL_INVALID_ARGUMENT);
     TEST_CHECK(decoupleRotatingF64(&stMeasured, &stOpposite, INFINITY, &stRotating) ==
                CONTROL_INVALID_ARGUMENT);

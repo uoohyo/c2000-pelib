@@ -442,3 +442,28 @@ instantaneous loss detection. Reset restores the initial SOGI frequency and phas
 Both compositions expose current detector signals, next-sample phase/frequency and the
 amplitude-gate flag. The flag does not assert lock. A failure after signal filtering, loop
 advancement or retuning preserves all participating state and outputs.
+
+
+## Dual synchronous-frame PLL
+
+DSRF-PLL owns the basic loop and four shared LPF1 histories. Its config reuses the SRF
+loop/amplitude settings and adds a sequence-filter cutoff. Current input is rotated by
+minus and plus the entry phase. Each frame subtracts the previous filtered opposite
+estimate rotated through its relative angle: +2*theta for positive, -2*theta for negative.
+Both subtractions use the previous sample's opposite estimate, then all four d/q LPFs
+advance. `decoupleRotatingSinCosF32/F64` also exposes this stateless subtraction with
+caller-supplied relative-angle sine/cosine; angle-based subtraction remains available.
+
+The detector uses decoupled positive q divided by the updated filtered positive planar
+magnitude. Correction runs only when both current input magnitude and filtered positive
+magnitude reach the configured threshold. Otherwise the basic loop holds correction and
+advances phase; sequence filters continue processing. The normalized transient detector
+can exceed unit magnitude because numerator and denominator have different filtering.
+PI output/integral limits still constrain frequency correction.
+
+Raw, decoupled and filtered positive/negative d/q values are returned independently.
+Their zero components pass through the input common mode, without filtering or influence
+on the detector. Reconstruct the two sequence planes using d/q; do not add two copies of
+the passed-through common mode. All frames use the entry phase, while loop output is for
+the next sample. Reset restores initial phase/frequency and clears all four LPF histories.
+Any later controller/filter failure preserves the entire composition and output.
