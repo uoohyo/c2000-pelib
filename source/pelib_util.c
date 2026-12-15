@@ -88,7 +88,29 @@ static CONTROL_STATUS mapReal(double f64Input, double f64InputStart, double f64I
     }
     double f64Span = f64OutputEnd - f64OutputStart;
     double f64Result;
-    if (isfinite(f64Span))
+    if (fabs(f64Ratio) < DBL_MIN)
+    {
+        // Preserve the span product when the intermediate ratio loses subnormal precision.
+        int    iOffsetExponent;
+        int    iWidthExponent;
+        int    iSpanExponent;
+        double f64OffsetMantissa = frexp(f64Offset, &iOffsetExponent);
+        double f64WidthMantissa = frexp(f64Width, &iWidthExponent);
+        double f64SpanMantissa;
+        if (isfinite(f64Span))
+        {
+            f64SpanMantissa = frexp(f64Span, &iSpanExponent);
+        }
+        else
+        {
+            f64SpanMantissa = frexp(0.5 * f64OutputEnd - 0.5 * f64OutputStart, &iSpanExponent);
+            ++iSpanExponent;
+        }
+        f64Result = ldexp((f64OffsetMantissa / f64WidthMantissa) * f64SpanMantissa,
+                          iOffsetExponent - iWidthExponent + iSpanExponent) +
+                    f64OutputStart;
+    }
+    else if (isfinite(f64Span))
     {
         f64Result = fma(f64Ratio, f64Span, f64OutputStart);
     }

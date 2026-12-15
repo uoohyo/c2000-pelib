@@ -309,7 +309,9 @@ constant. Inputs outside the interval extrapolate. Integer functions truncate th
 affine result toward zero, then reject values outside the destination type. Unsigned-magnitude
 products and quotient/remainder arithmetic preserve all 32-bit endpoint bits without signed
 64-bit multiplication overflow. Real maps require finite arguments, use binary64 intermediates
-and explicit fused multiply-add, and reject unrepresentable intermediate ratios or results.
+and explicit fused multiply-add. When the intermediate ratio is subnormal or rounds to zero,
+the span product uses separate binary mantissas and exponents to preserve representable
+results. Nonfinite intermediate ratios or results are rejected.
 
 `quantizeI64ToU32`, `quantizeU64ToU32`, `quantizeF32ToU32` and `quantizeF64ToU32`
 saturate to ordered input bounds, map to `[0,maxCode]` and truncate toward zero. A zero

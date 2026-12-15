@@ -319,6 +319,24 @@ int main(void)
     TEST_CHECK(checkNearF32(CONTROL_SQRT_THREE_F32, (float)sqrt(3.0), 0.0F, 0.0F));
 #if PELIB_ENABLE_F64
     double f64Result;
+    TEST_CHECK(mapF64(1e-200, 0.0, 1e200, 0.0, 1e200, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, 1e-200, 0.0, 1e-15));
+    TEST_CHECK(mapF64(1e-200, 0.0, 1e200, 0.0, -2e200, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, -2e-200, 0.0, 1e-15));
+    TEST_CHECK(mapF64(1e-10, 0.0, 1e300, 0.0, 1e300, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, 1e-10, 0.0, 1e-15));
+    TEST_CHECK(mapF64(-1e-200, 0.0, -1e200, 0.0, 1e200, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, 1e-200, 0.0, 1e-15));
+    TEST_CHECK(mapF64(-1e-200, 0.0, 1e200, 0.0, 1e200, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, -1e-200, 0.0, 1e-15));
+    TEST_CHECK(mapF64(DBL_TRUE_MIN, 0.0, 1e10, 0.0, 1e300, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, (DBL_TRUE_MIN * 1e300) / 1e10, 0.0, 1e-15));
+    TEST_CHECK(mapF64(DBL_TRUE_MIN, 0.0, 1e-10, 0.0, DBL_MAX, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, (DBL_TRUE_MIN * DBL_MAX) / 1e-10, 0.0, 1e-15));
+    TEST_CHECK(mapF64(1e-200, -1e-200, 1e200, -1e-200, 1e200, &f64Result) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(f64Result, 1e-200, 0.0, 1e-15));
+    TEST_CHECK(mapF64(DBL_TRUE_MIN, 0.0, 1.0, -DBL_MAX, DBL_MAX, &f64Result) == CONTROL_OK);
+    TEST_CHECK(f64Result == -DBL_MAX);
     TEST_CHECK(mapF64(0.0, -DBL_MAX, DBL_MAX, -DBL_MAX, DBL_MAX, &f64Result) == CONTROL_OK &&
                f64Result == 0.0);
     TEST_CHECK(mapF64(0.25, 0.0, 1.0, -2.0, 2.0, &f64Result) == CONTROL_OK && f64Result == -1.0);
