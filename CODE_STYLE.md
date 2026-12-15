@@ -45,7 +45,7 @@ Do not change a type merely to match a name. TI typedefs are not required. Use `
 
 ## Files and headers
 
-- Put implementations in `source/` and public headers in `include/control/`. Corresponding `.c` and `.h` files share the same base name, such as `control_filter`.
+- Put implementations in `source/` and public headers in `include/pelib/`. Corresponding `.c` and `.h` files share the same base name, such as `pelib_filter`.
 - Do not add CPU prefixes to a CPU-independent core.
 - Name application files by role, such as `Machine.c`, `Sequence.c`, or `Fault.c`, and use `main.c` for the executable entry point. Name tests `test_<subject>.c`.
 - Group includes by their actual source, such as the standard library, this library, and the application. Add section comments where useful. Do not merge these groups through automatic sorting.

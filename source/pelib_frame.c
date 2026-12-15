@@ -1,5 +1,5 @@
 /*!
- * @file control_frame.c
+ * @file pelib_frame.c
  * @author uoohyo
  * @date 2026-12-15
  * @brief Checked amplitude-invariant Clarke and Park transforms.
@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_frame.h"
+#include "pelib/pelib_frame.h"
 
 CONTROL_STATUS clarkeF32(const f32ThreePhase* pstInput, f32Stationary* pstOutput)
 {

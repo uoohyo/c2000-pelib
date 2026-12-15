@@ -99,13 +99,13 @@ Independent FLL and two-axis composition checks:
 
 ```sh
 clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
-    -Iinclude tests/test_fll.c source/control_filter.c source/control_limit.c \
+    -Iinclude tests/test_fll.c source/pelib_filter.c source/pelib_limit.c \
     -lm -o build/fll_independent
 ./build/fll_independent
 
 clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
     -Iinclude -Iexamples tests/test_frequency_tracking.c examples/frequency_tracking.c \
-    source/control_filter.c source/control_limit.c \
+    source/pelib_filter.c source/pelib_limit.c \
     -lm -o build/dual_fll_independent
 ./build/dual_fll_independent
 ```

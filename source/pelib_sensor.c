@@ -1,5 +1,5 @@
 /*!
- * @file control_sensor.c
+ * @file pelib_sensor.c
  * @author uoohyo
  * @date 2026-12-15
  * @brief Compose channel conversion and a shared low-pass filter.
@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_sensor.h"
+#include "pelib/pelib_sensor.h"
 
 CONTROL_STATUS initSensorF32(f32SensorState* pstState, const f32SensorConfig* pstConfig)
 {

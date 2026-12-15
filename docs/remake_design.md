@@ -14,26 +14,26 @@ Independent objects are the unit of composition. Files group related algorithms;
 
 | Public header / source basename | Responsibility |
 | --- | --- |
-| `control_status` | Status and numeric-format checks |
-| `control_limit` | Two-sided/one-sided saturation and periodic wrapping |
-| `control_util` | Typed affine maps, numerical constants and checked quantization |
-| `control_ramp` | Independent rise/fall slew state |
-| `control_filter` | All first/second-order filters, SOGI, FLL, sequence extraction and optional SOGI-FLL/DSOGI-FLL compositions; future MAF/DC-SOGI/MSOGI filter operations also belong here |
-| `control_pid` | P/I/D primitives, P/PI/PD/PID compositions, derivative filtering and saturation policies |
-| `control_sensor` | Linear conversion, offset calibration, NTC conversion and external-ADC value decoding |
-| `control_frame` | Phase/line/alpha-beta/dq transforms, magnitude, normalization, sequence-frame transforms, angles and trigonometry |
-| `control_pll` | Detector-independent phase loop, SRF/SOGI/DSRF synchronization compositions; uses public filters, controllers and frame operations |
-| `control_svpwm` | Modulation and third-harmonic injection; normalized duties |
-| `control_pwm` | Device-independent period/duty/phase/dead-time calculations and checked timer-count conversion |
-| `control_io` | Typed sample conversion, CAN payload/DAC word encoding and bus timing values; no actual I/O |
-| `control_buck`, `control_buckboost` | Reusable converter loops and modulation commands |
-| `control_pfc_1p`, `control_pfc_3p` | Reusable estimator/current/voltage algorithms and their value structures |
+| `pelib_status` | Status and numeric-format checks |
+| `pelib_limit` | Two-sided/one-sided saturation and periodic wrapping |
+| `pelib_util` | Typed affine maps, numerical constants and checked quantization |
+| `pelib_ramp` | Independent rise/fall slew state |
+| `pelib_filter` | All first/second-order filters, SOGI, FLL, sequence extraction and optional SOGI-FLL/DSOGI-FLL compositions; future MAF/DC-SOGI/MSOGI filter operations also belong here |
+| `pelib_pid` | P/I/D primitives, P/PI/PD/PID compositions, derivative filtering and saturation policies |
+| `pelib_sensor` | Linear conversion, offset calibration, NTC conversion and external-ADC value decoding |
+| `pelib_frame` | Phase/line/alpha-beta/dq transforms, magnitude, normalization, sequence-frame transforms, angles and trigonometry |
+| `pelib_pll` | Detector-independent phase loop, SRF/SOGI/DSRF synchronization compositions; uses public filters, controllers and frame operations |
+| `pelib_svpwm` | Modulation and third-harmonic injection; normalized duties |
+| `pelib_pwm` | Device-independent period/duty/phase/dead-time calculations and checked timer-count conversion |
+| `pelib_io` | Typed sample conversion, CAN payload/DAC word encoding and bus timing values; no actual I/O |
+| `pelib_buck`, `pelib_buckboost` | Reusable converter loops and modulation commands |
+| `pelib_pfc_1p`, `pelib_pfc_3p` | Reusable estimator/current/voltage algorithms and their value structures |
 
-These headers live in `include/control/`; their `.c` files live in `source/`. Both precisions reside in the same family pair. Keep algorithm-specific tests and reference generators separate for readability. Private filter helpers also stay in `control_filter.c`; do not recreate per-filter implementation files through includes.
+These headers live in `include/pelib/`; their `.c` files live in `source/`. Both precisions reside in the same family pair. Keep algorithm-specific tests and reference generators separate for readability. Private filter helpers also stay in `pelib_filter.c`; do not recreate per-filter implementation files through includes.
 
 The library contains no TI adapter target, register wrapper or DSP-specific header. Applications supply decoded samples and clocks/count constraints, consume computed values/frames, and perform device configuration, transport and interrupts using their chosen SDK. CPU ownership, GPIO selection, PWM action qualifiers/SOC/ISR/sync routing and peripheral start/stop remain explicit application responsibilities. Preserve these integration requirements in `docs/io_integration.md`, not through empty library stubs or an invented universal HAL.
 
-All `pelib` sources are explicit in CMake. The dependency scanner continues to scan the complete `include/control/` and `source/` tree. CCS is an optional development environment; retain unrelated user settings and do not introduce SDK includes into the library project. Project visibility and compilation exclusion are different concerns. Core build/test completion must not depend on selecting a DSP or a board.
+All `pelib` sources are explicit in CMake. The dependency scanner continues to scan the complete `include/pelib/` and `source/` tree. CCS is an optional development environment; retain unrelated user settings and do not introduce SDK includes into the library project. Project visibility and compilation exclusion are different concerns. Core build/test completion must not depend on selecting a DSP or a board.
 
 ## Precision and numerical policy
 
@@ -45,7 +45,7 @@ Use seconds, Hz, rad and rad/s in public names and documentation. Fixed-width in
 
 ## Filter contracts
 
-All declarations and definitions move into `control_filter.h/.c`. Retain `f32SogiState`, `f32FllState` and their separate APIs. FLL takes detector error product and signal power, with no SOGI pointer or axis count. Retuning preserves histories. Resetting SOGI and resetting FLL retain their documented distinct behavior; a composed reset coordinates them explicitly.
+All declarations and definitions move into `pelib_filter.h/.c`. Retain `f32SogiState`, `f32FllState` and their separate APIs. FLL takes detector error product and signal power, with no SOGI pointer or axis count. Retuning preserves histories. Resetting SOGI and resetting FLL retain their documented distinct behavior; a composed reset coordinates them explicitly.
 
 Use the existing direct-form-I biquad denominator convention, `1 + a1*z^-1 + a2*z^-2`, with subtractive feedback. Add APF2 to the existing biquad design family. Provide a first-order state/config family for bilinear LPF1, HPF1 and APF1; preserve the existing exponential `f32Lpf1State` contract under its current API. The difference must be explicit in names/documentation, rather than silently changing sensor responses.
 
@@ -66,7 +66,7 @@ MAF, DC-rejecting SOGI and MSOGI are retained in the extension roadmap. They wil
 
 ## Controller contracts
 
-Move PI to `control_pid.h/.c` and preserve the current PI API behavior during the file move. Expose independent P, I and D term operations and named P/PI/PD/PID compositions in F32/F64. A caller can use terms directly; a composite owns its term states and invokes the same term equations. No hidden global scratch space.
+Move PI to `pelib_pid.h/.c` and preserve the current PI API behavior during the file move. Expose independent P, I and D term operations and named P/PI/PD/PID compositions in F32/F64. A caller can use terms directly; a composite owns its term states and invokes the same term equations. No hidden global scratch space.
 
 The expanded controller contract is:
 
@@ -77,7 +77,7 @@ The expanded controller contract is:
 - Bounds need not contain zero. Initialize or reset I to a documented feasible seed (zero clamped to its bounds); expose a seed operation for I and previous derivative input. An unfiltered derivative initialized at zero may kick on its first nonzero input; seeding deliberately avoids it.
 - A failed composite operation commits none of its term states or outputs. Initialization fills every field, including derivative history. Preserve current `stepPiF32` as the documented simple configuration and add explicit full-controller entry points without silently changing its behavior.
 
-Back-calculation, manual/automatic tracking and gain scheduling are not present in the audited original API. Record them as extension requirements, not as excuses to omit the complete P/PI/PD/PID family. Derivative filter implementation belongs to `control_filter`, even when its state is owned by a D term.
+Back-calculation, manual/automatic tracking and gain scheduling are not present in the audited original API. Record them as extension requirements, not as excuses to omit the complete P/PI/PD/PID family. Derivative filter implementation belongs to `pelib_filter`, even when its state is owned by a D term.
 
 ## Sensors, utilities and frames
 
@@ -97,6 +97,6 @@ Buck, buck-boost, PFC1 and PFC3 remain reusable numerical modules. Preserve inde
 
 ## Migration and completion
 
-The filter migration deletes `include/control/control_sogi.h`, `control_fll.h`, `control_sogi_fll.h` and their three `source/` counterparts after moving their contents. The controller migration deletes `control_pi.h/.c` after moving its content. Do not leave forwarding headers or duplicate implementations. These are intentional include-path changes, documented with replacement includes.
+The filter migration deletes `include/pelib/pelib_sogi.h`, `pelib_fll.h`, `pelib_sogi_fll.h` and their three `source/` counterparts after moving their contents. The controller migration deletes `pelib_pi.h/.c` after moving its content. Do not leave forwarding headers or duplicate implementations. These are intentional include-path changes, documented with replacement includes.
 
 Update source/header lists, tests, examples, standalone compile commands, README and contracts in the same migration commits. Keep test names by algorithm. Move first, verify unchanged behavior, then extend algorithms in separate commits. No stage is complete just because a declaration, convenience wrapper, example, or roadmap entry exists.

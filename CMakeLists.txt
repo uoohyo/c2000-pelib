@@ -9,12 +9,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(PELIB_ENABLE_F64 "Enable binary64 public numerical APIs" ON)
 
 add_library(pelib STATIC
-    source/control_limit.c
-    source/control_filter.c
-    source/control_sensor.c
-    source/control_ramp.c
-    source/control_pi.c
-    source/control_frame.c
+    source/pelib_limit.c
+    source/pelib_filter.c
+    source/pelib_sensor.c
+    source/pelib_ramp.c
+    source/pelib_pi.c
+    source/pelib_frame.c
 )
 add_library(pelib::pelib ALIAS pelib)
 target_include_directories(pelib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -31,9 +31,9 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-    foreach(header IN ITEMS control_status control_limit control_filter control_sensor control_ramp control_pi control_frame)
+    foreach(header IN ITEMS pelib_status pelib_limit pelib_filter pelib_sensor pelib_ramp pelib_pi pelib_frame)
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c"
-            "#include \"control/${header}.h\"\n#include \"control/${header}.h\"\n")
+            "#include \"pelib/${header}.h\"\n#include \"pelib/${header}.h\"\n")
         add_library(${header}_header OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c")
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()

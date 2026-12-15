@@ -10,7 +10,7 @@
 #include <math.h>
 
 // Library
-#include "control/control_status.h"
+#include "pelib/pelib_status.h"
 
 // Test support
 #include "test_support.h"

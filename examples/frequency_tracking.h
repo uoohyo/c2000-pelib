@@ -9,7 +9,7 @@
 #define FREQUENCY_TRACKING_H
 
 // Library
-#include "control/control_filter.h"
+#include "pelib/pelib_filter.h"
 
 /*! @struct f32DualSogiOutput
  * @brief Two filtered signal pairs and their common estimated frequency.

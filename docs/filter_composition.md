@@ -1,6 +1,6 @@
 # Composing independent filters and frequency tracking
 
-SOGI and FLL are independent objects. Applications own their instances and connect numeric signals between them. All filter types and declarations are in `control/control_filter.h`, and all implementations are in `source/control_filter.c`, including the optional SOGI-FLL composition.
+SOGI and FLL are independent objects. Applications own their instances and connect numeric signals between them. All filter types and declarations are in `pelib/pelib_filter.h`, and all implementations are in `source/pelib_filter.c`, including the optional SOGI-FLL composition.
 
 Use the unified header for each primitive or composition. Independent objects do not require separate source files. A static-library consumer may retain the complete filter object unless its toolchain eliminates unused sections; no target code-size reduction is assumed. See the [target design](remake_design.md) for subsequent numerical extensions.
 
@@ -25,11 +25,11 @@ Call `stepFllF32` with those two values. A positive error product reduces the es
 
 Apply the successful frequency result using `updateSogiFrequencyF32`. This changes coefficients and center frequency without clearing any input/output histories. Current outputs use current coefficients; the updated frequency affects the next sample. `initSogiF32` changes configuration and clears histories, so it is not the per-sample retuning operation.
 
-Applications can call these public APIs directly. [control_filter.c](../source/control_filter.c) provides a ready-made single-channel transaction using the same independent APIs. Its frequency integrator is an `f32FllState`; it contains no separate FLL algorithm.
+Applications can call these public APIs directly. [pelib_filter.c](../source/pelib_filter.c) provides a ready-made single-channel transaction using the same independent APIs. Its frequency integrator is an `f32FllState`; it contains no separate FLL algorithm.
 
 ## Two-axis DSOGI-FLL composition
 
-Instantiate two `f32SogiState` objects for stationary alpha and beta inputs and one `f32FllState` for their common frequency. Initialize both SOGIs at the FLL initial frequency with matching sample periods. For a three-phase source, [Clarke](../include/control/control_frame.h) can provide alpha and beta; the application sets the pu base before frequency tracking.
+Instantiate two `f32SogiState` objects for stationary alpha and beta inputs and one `f32FllState` for their common frequency. Initialize both SOGIs at the FLL initial frequency with matching sample periods. For a three-phase source, [Clarke](../include/pelib/pelib_frame.h) can provide alpha and beta; the application sets the pu base before frequency tracking.
 
 The [two-axis example](../examples/frequency_tracking.c) uses mean detector values:
 

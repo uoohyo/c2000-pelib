@@ -77,7 +77,7 @@ The DC case demonstrates bias and ripple; this is not a DC-rejecting SOGI-FLL. N
 
 ## Independent composition checks
 
-The standalone FLL and two-axis example tests compile and run using `control_filter.c` and `control_limit.c`. They use independent public objects through the unified filter header. File consolidation preserves the numerical fixtures and state contracts; separate object-file linkage is not part of the independence contract.
+The standalone FLL and two-axis example tests compile and run using `pelib_filter.c` and `pelib_limit.c`. They use independent public objects through the unified filter header. File consolidation preserves the numerical fixtures and state contracts; separate object-file linkage is not part of the independence contract.
 
 The public SOGI retuning tests use public headers only and verify unchanged histories after successful retuning and complete state preservation on invalid or unrepresentable frequencies. Two-axis rollback tests exercise a nonfinite second-axis input, detector overflow, and a second-axis retuning failure after the first axis retuned successfully. The source and setup are described in [filter_composition.md](filter_composition.md).
 

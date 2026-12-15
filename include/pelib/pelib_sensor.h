@@ -1,18 +1,18 @@
 /*!
- * @file control_sensor.h
+ * @file pelib_sensor.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief ADC-independent conversion with optional owned low-pass filtering.
  */
 
-#ifndef CONTROL_SENSOR_H
-#define CONTROL_SENSOR_H
+#ifndef PELIB_SENSOR_H
+#define PELIB_SENSOR_H
 
 // Standard library
 #include <stdint.h>
 
 // Library
-#include "control_filter.h"
+#include "pelib_filter.h"
 
 /*!
  * @struct f32SensorConfig
@@ -74,4 +74,4 @@ CONTROL_STATUS resetSensorF32(f32SensorState* pstState);
  */
 CONTROL_STATUS stepSensorF32(f32SensorState* pstState, float f32Input, f32SensorOutput* pstOutput);
 
-#endif // CONTROL_SENSOR_H
+#endif // PELIB_SENSOR_H

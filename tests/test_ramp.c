@@ -11,7 +11,7 @@
 #include <string.h>
 
 // Library
-#include "control/control_ramp.h"
+#include "pelib/pelib_ramp.h"
 
 // Test support
 #include "test_support.h"

@@ -16,7 +16,7 @@ SPEC.loader.exec_module(SCANNER)
 class CoreDependencyTests(unittest.TestCase):
     def test_allows_standard_and_library_headers(self):
         self.assertEqual(SCANNER.find_violations(
-            '#include <math.h>\n#include "control/control_status.h"\n'
+            '#include <math.h>\n#include "pelib/pelib_status.h"\n'
             'float f32Value = sinf(1.0F);\n'
         ), [])
 
@@ -53,7 +53,7 @@ class CoreDependencyTests(unittest.TestCase):
     def test_cli_reports_failure_and_does_not_scan_tests(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "include/control").mkdir(parents=True)
+            (root / "include/pelib").mkdir(parents=True)
             (root / "source").mkdir()
             (root / "tests").mkdir()
             (root / "tests/test.c").write_text('printf("allowed in tests");')

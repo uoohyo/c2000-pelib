@@ -10,7 +10,7 @@
 
 ## Sequence extraction and tracking
 
-Modify only `control_filter.h/.c` for filter-family production work. Extend `examples/frequency_tracking.h/.c` and `tests/test_frequency_tracking.c`; add `tests/test_sequence.c`, `tests/test_sequence_f64.c` and deterministic sequence fixtures under `tests/reference/` using `tools/generate_sequence_reference.py`. Register new tests and F64 paths in CMake.
+Modify only `pelib_filter.h/.c` for filter-family production work. Extend `examples/frequency_tracking.h/.c` and `tests/test_frequency_tracking.c`; add `tests/test_sequence.c`, `tests/test_sequence_f64.c` and deterministic sequence fixtures under `tests/reference/` using `tools/generate_sequence_reference.py`. Register new tests and F64 paths in CMake.
 
 Expose `extractSequenceF32` and F64: two SOGI value outputs in, a positive/negative stationary-vector pair out, returning `CONTROL_STATUS`. Use the four equations in the design and test their lagging-quadrature convention before any frequency adaptation. This operation owns no state or frequency tracker. Use `f32SequenceOutput` with `stPositive` and `stNegative`; frame types come from the independent frame header, which must not include filters.
 
@@ -22,7 +22,7 @@ Commits: stateless extraction and tests; optional DSOGI-FLL and public compositi
 
 ## PLL family
 
-Add `include/control/control_pll.h`, `source/control_pll.c`, `tests/test_pll.c`, `test_dsrf_pll.c`, F64 cases, `tools/generate_pll_reference.py`, fixtures and CMake/header entries. Extend `control_frame` only for missing public sequence-frame operations; all LPFs/SOGIs remain in `control_filter`.
+Add `include/pelib/pelib_pll.h`, `source/pelib_pll.c`, `tests/test_pll.c`, `test_dsrf_pll.c`, F64 cases, `tools/generate_pll_reference.py`, fixtures and CMake/header entries. Extend `pelib_frame` only for missing public sequence-frame operations; all LPFs/SOGIs remain in `pelib_filter`.
 
 Basic types: `f32PllConfig` contains nominal/min/max frequency, Ts, PI config, frequency-filter cutoff and initial angle; `f32PllState` owns controller/filter/angle states; `f32PllOutput` returns radian phase and Hz. Provide `initPllF32`, `resetPllF32`, `stepPllF32(state, detectorError, output)` and F64. Frequency correction and nominal frequency are explicitly different quantities. Bounds constrain the integrator/controller appropriately; no embedded 60 Hz constant.
 
@@ -36,9 +36,9 @@ Commit basic loop, SRF/SOGI compositions, and DSRF composition separately with f
 
 ## Modulation
 
-Add `control_svpwm.h/.c`, `tests/test_svpwm.c`, F64 cases, `tools/generate_svpwm_reference.py`, fixtures and build/header entries. Use frame and limit public APIs.
+Add `pelib_svpwm.h/.c`, `tests/test_svpwm.c`, F64 cases, `tools/generate_svpwm_reference.py`, fixtures and build/header entries. Use frame and limit public APIs.
 
-Provide `spaceVectorStationaryF32(stationary, dcLink, dutyOut)` and `spaceVectorRotatingF32(rotating, angleRad, dcLink, dutyOut)` with F64 counterparts and `CONTROL_STATUS`. Inputs are physical voltage values; output is `f32Duty3`/F64 with normalized phase duties and a saturation indication. Zero vector yields centered duties. The rotating form converts the complete vector before sector selection. Provide `thirdHarmonicInjectionF32/F64` as a separate specified operation and `dutyToCompareF32/F64` in `control_pwm.h/.c`, taking explicit timer period and checked unsigned compare outputs. Introduce that family and its header/build entries in this unit; the v0.5 work extends it.
+Provide `spaceVectorStationaryF32(stationary, dcLink, dutyOut)` and `spaceVectorRotatingF32(rotating, angleRad, dcLink, dutyOut)` with F64 counterparts and `CONTROL_STATUS`. Inputs are physical voltage values; output is `f32Duty3`/F64 with normalized phase duties and a saturation indication. Zero vector yields centered duties. The rotating form converts the complete vector before sector selection. Provide `thirdHarmonicInjectionF32/F64` as a separate specified operation and `dutyToCompareF32/F64` in `pelib_pwm.h/.c`, taking explicit timer period and checked unsigned compare outputs. Introduce that family and its header/build entries in this unit; the v0.5 work extends it.
 
 Define the injection equation, amplitude convention and linear modulation range in `numerical_contract.md` before implementation. Do not use the original empirical coefficients as the reference. Use a single original dwell sum to normalize overmodulation; duties must remain finite in `[0,1]`. Specify nearest-count rounding with endpoint saturation; reject zero period or invalid DC link. No integer conversion precedes validation.
 
@@ -46,11 +46,11 @@ Checks: six sector interiors/boundaries, zero/negative vector directions, nonzer
 
 ## Buck and buck-boost controls
 
-Add `control_buck.h/.c`, `control_buckboost.h/.c`, `tests/test_buck.c`, `test_buckboost.c`, F64 cases and CMake/header entries. Add `examples/converter_control.h/.c` and an integration test. Use public PID/filter/limit operations without direct nested-state writes.
+Add `pelib_buck.h/.c`, `pelib_buckboost.h/.c`, `tests/test_buck.c`, `test_buckboost.c`, F64 cases and CMake/header entries. Add `examples/converter_control.h/.c` and an integration test. Use public PID/filter/limit operations without direct nested-state writes.
 
 Expose voltage, aggregate-current and inductor-current config/state families using equipment naming such as `BUCK_IND_CURR_CTRL_F32`. Each has init/reset and step operations. Preserve phase-count scaling and separately callable feedback and duty steps: `stepBuckInductorCurrentF32` takes command/measurement/input voltage and produces a voltage correction; `computeBuckDutyF32` combines that correction with output/input voltages and configured duty bounds. F64 mirrors the contract. A combined convenience step must use those same public operations.
 
-For buck-boost, return a value structure containing mode, buck duty, boost duty and ADC sampling-duty recommendation. Define the equality case at the mode boundary and use the audited intended buck/boost equations with explicit domains. Controller and integral bounds that depend on input voltage are updated through a public validated controller-bound operation; implement it in `control_pid`, with transactional state handling, rather than modifying nested fields. Positive phase count and input voltage are mandatory.
+For buck-boost, return a value structure containing mode, buck duty, boost duty and ADC sampling-duty recommendation. Define the equality case at the mode boundary and use the audited intended buck/boost equations with explicit domains. Controller and integral bounds that depend on input voltage are updated through a public validated controller-bound operation; implement it in `pelib_pid`, with transactional state handling, rather than modifying nested fields. Positive phase count and input voltage are mandatory.
 
 Checks: exact outer-loop scaling for one/multiple phases; zero-error feedforward; duty endpoints; input/output voltage sweeps; buck/boost boundary from both directions; invalid input voltage; controller/output saturation and recovery; separate versus combined-step equivalence; both precisions and reset/rollback. Offline averaged-plant scenarios must include their plant parameters and stability assumptions. Example success is not hardware qualification.
 
@@ -58,7 +58,7 @@ Commit each converter family independently, then its integration scenario.
 
 ## PFC families
 
-Add `control_pfc_3p.h/.c`, `control_pfc_1p.h/.c`, `tests/test_pfc_3p.c`, `test_pfc_1p.c`, F64 cases and CMake/header entries. Add `tools/generate_converter_reference.py` for equation and averaged-plant fixtures; extend the converter example through public operations.
+Add `pelib_pfc_3p.h/.c`, `pelib_pfc_1p.h/.c`, `tests/test_pfc_3p.c`, `test_pfc_1p.c`, F64 cases and CMake/header entries. Add `tools/generate_converter_reference.py` for equation and averaged-plant fixtures; extend the converter example through public operations.
 
 | Public operation family | Explicit inputs/configuration | Outputs and acceptance |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Checks must cover nonzero d/q commands, both current directions where the select
 
 ## Portable peripheral calculations and data processing
 
-Extend `control_pwm.h/.c`; add `control_io.h/.c`, `tests/test_pwm.c`, `tests/test_io.c`, `docs/io_integration.md` and `examples/io_values.h/.c` with an integration test. Update CMake source/header/test entries. Do not add a TI adapter target, SDK include, peripheral register or CPU-specific source. The numerical library remains the only required build target.
+Extend `pelib_pwm.h/.c`; add `pelib_io.h/.c`, `tests/test_pwm.c`, `tests/test_io.c`, `docs/io_integration.md` and `examples/io_values.h/.c` with an integration test. Update CMake source/header/test entries. Do not add a TI adapter target, SDK include, peripheral register or CPU-specific source. The numerical library remains the only required build target.
 
 Read each device-dependent inventory row and extract the reusable calculation or data operation before assigning the hardware action to the application. The `boundary` column distinguishes portable numerical operations, mixed value/transport behavior and application device bindings. Names that only select a CPU or access registers have no library wrapper; their application responsibility remains recorded. This is removal of DSP dependence, not permission to omit their reusable surrounding calculations.
 
@@ -86,7 +86,7 @@ Read each device-dependent inventory row and extract the reusable calculation or
 | SPI/I2C timing | Caller-supplied peripheral clock and explicit integer divider/count constraints; compute achieved rate and high/low counts without register encodings | Device-specific divider encoding/limits, pins, master/mode/TALK, FIFO, reads/writes and CPU ownership |
 | CAN payload | Pack/unpack an explicit eight-octet payload from/to `uint64_t`, with named byte order; octet elements use a type supported on non-eight-bit-byte targets | Bit timing, message object/frame/flags, initialization/start and transport |
 | DAC samples/words | Signed/unsigned 16/32/64 and F32/F64 values, four independent channel configs, input bounds and 12-bit codes; encode documented command/channel fields into transport words | Sample acquisition, SPI/chip selects and bounded transfer completion |
-| External ADC words | Explicit received word values/order, valid bit count and alignment; reconstruct signed code and pass it to `control_sensor` | Conversion/ready GPIO, word transfers, stale-data handling and transport recovery |
+| External ADC words | Explicit received word values/order, valid bit count and alignment; reconstruct signed code and pass it to `pelib_sensor` | Conversion/ready GPIO, word transfers, stale-data handling and transport recovery |
 | DSP ADC samples | Decoded scalar/code plus scale/offset/correction and calibration state | SOC/channel/window/trigger configuration, readiness and register read |
 
 Define precise value APIs before implementation: `computePwmPeriodF32/F64`, `computePwmDeadTimeF32/F64`, `computePwmPhaseF32/F64`, existing `dutyToCompareF32/F64`, `compensatePwmDutyF32/F64`, `computeSpiClock`, `computeI2cTiming`, `packCanPayload`, `unpackCanPayload`, `encodeDac12Word` and `decodeSerialAdc18`. Return `CONTROL_STATUS` and preserve outputs on failure. Timing structs contain physical values and count constraints, not register addresses, SDK types or fake device handles. Each operation accepts only the constraints needed by its actual calculation; do not build a universal timer/bus framework.

@@ -1,18 +1,18 @@
 /*!
- * @file control_filter.h
+ * @file pelib_filter.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief Filter entry point with independent LPF, biquad, SOGI, and FLL APIs.
  */
 
-#ifndef CONTROL_FILTER_H
-#define CONTROL_FILTER_H
+#ifndef PELIB_FILTER_H
+#define PELIB_FILTER_H
 
 // Standard library
 #include <stdint.h>
 
 // Library
-#include "control_status.h"
+#include "pelib_status.h"
 
 /*!
  * @struct f32Lpf1State
@@ -429,4 +429,4 @@ CONTROL_STATUS resetSogiFllF32(f32SogiFllState* pstState);
 CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
                               f32SogiFllOutput* pstOutput);
 
-#endif // CONTROL_FILTER_H
+#endif // PELIB_FILTER_H

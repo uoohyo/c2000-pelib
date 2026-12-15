@@ -6,8 +6,8 @@
  */
 
 // Library
-#include "control/control_status.h"
-#include "control/control_status.h"
+#include "pelib/pelib_status.h"
+#include "pelib/pelib_status.h"
 
 int main(void)
 {

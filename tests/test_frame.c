@@ -11,7 +11,7 @@
 #include <string.h>
 
 // Library
-#include "control/control_frame.h"
+#include "pelib/pelib_frame.h"
 
 // Test support
 #include "test_support.h"

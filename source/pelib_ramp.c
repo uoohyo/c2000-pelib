@@ -1,5 +1,5 @@
 /*!
- * @file control_ramp.c
+ * @file pelib_ramp.c
  * @author uoohyo
  * @date 2026-12-15
  * @brief Asymmetric rate limiting with caller-owned state.
@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_ramp.h"
+#include "pelib/pelib_ramp.h"
 
 CONTROL_STATUS initRampF32(f32RampState* pstState, const f32RampConfig* pstConfig)
 {

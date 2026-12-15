@@ -1,15 +1,15 @@
 /*!
- * @file control_frame.h
+ * @file pelib_frame.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief Amplitude-invariant Clarke and Park coordinate transforms.
  */
 
-#ifndef CONTROL_FRAME_H
-#define CONTROL_FRAME_H
+#ifndef PELIB_FRAME_H
+#define PELIB_FRAME_H
 
 // Library
-#include "control_status.h"
+#include "pelib_status.h"
 
 /*! @struct f32ThreePhase
  * @brief Phase quantities in the same application-defined physical unit.
@@ -81,4 +81,4 @@ CONTROL_STATUS parkF32(const f32Stationary* pstInput, float f32AngleRad, f32Rota
 CONTROL_STATUS inverseParkF32(const f32Rotating* pstInput, float f32AngleRad,
                               f32Stationary* pstOutput);
 
-#endif // CONTROL_FRAME_H
+#endif // PELIB_FRAME_H

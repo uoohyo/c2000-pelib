@@ -19,12 +19,12 @@ Version labels are implementation milestones, not published tags or release date
 
 | Milestone | Required scope | Exit condition |
 | --- | --- | --- |
-| v0.2 — Complete numerical foundations | Physically unify filters; P/I/D and P/PI/PD/PID; first/second-order APF/LPF/HPF/BPF/BSF capabilities; F32/F64; limiter variants; integer/real maps/constants; sensor correction/calibration/NTC/ADC value decoding; full frames/angles; retain ramp and SOGI/FLL | Every v0.2 inventory row has replacement and test evidence; individual filter files and `control_pi.h/.c` removed; compiler/precision gates pass |
+| v0.2 — Complete numerical foundations | Physically unify filters; P/I/D and P/PI/PD/PID; first/second-order APF/LPF/HPF/BPF/BSF capabilities; F32/F64; limiter variants; integer/real maps/constants; sensor correction/calibration/NTC/ADC value decoding; full frames/angles; retain ramp and SOGI/FLL | Every v0.2 inventory row has replacement and test evidence; individual filter files and `pelib_pi.h/.c` removed; compiler/precision gates pass |
 | v0.3 — Synchronization and modulation | Independent sequence extraction, DSOGI-FLL composition, detector-independent PLL, SRF/SOGI/DSRF compositions, SVPWM input forms, third-harmonic injection and timer conversion | Sequence/phase/frequency and six-sector/overmodulation references pass; all F32/F64; public composition examples |
 | v0.4 — Reusable converter controls | Buck and buck-boost voltage/current/inductor control; PFC1 reconstruction/CCM/DCM feedforward/current/voltage; PFC3 estimation/dq/current/voltage/decoupling/vector saturation | Library operations, not example-only replacements; independent equations and host plant checks with failure/recovery coverage |
 | v0.5 — Portable peripheral values and integration | PWM timing/count/dead-time/phase calculations; ADC decoding, CAN payload and DAC word processing; SPI/I2C timing values; explicit application handoff for every device operation | Host references and boundary checks pass without any SDK; all device-dependent inventory rows have an application contract; no registers, CPU ownership APIs or actual bus I/O in the library |
 
-Dependency order: filter consolidation → precision → complete numerical families → synchronization/modulation → converter composition → portable I/O integration. Timer-count conversion needed by modulation can land in `control_pwm` during v0.3. Sensor correction/calibration follows its filter prerequisite; it does not wait for PLL or converter work. One verified behavior change or migration per commit.
+Dependency order: filter consolidation → precision → complete numerical families → synchronization/modulation → converter composition → portable I/O integration. Timer-count conversion needed by modulation can land in `pelib_pwm` during v0.3. Sensor correction/calibration follows its filter prerequisite; it does not wait for PLL or converter work. One verified behavior change or migration per commit.
 
 ## Extension roadmap
 
@@ -32,7 +32,7 @@ These retain the original plan's future topics and separate them from missing ba
 
 | Extension milestone | Scope | Gate before implementation |
 | --- | --- | --- |
-| v0.6 — Filters and resonant control | MAF, DC-rejecting SOGI, MSOGI, PR/quasi-PR | Define window/storage, DC estimator, harmonic coupling, resonant bandwidth and stability; test rejection and off-nominal response. Filters remain in `control_filter.h/.c`; resonant controllers use `control_pid.h/.c` and shared filter primitives |
+| v0.6 — Filters and resonant control | MAF, DC-rejecting SOGI, MSOGI, PR/quasi-PR | Define window/storage, DC estimator, harmonic coupling, resonant bandwidth and stability; test rejection and off-nominal response. Filters remain in `pelib_filter.h/.c`; resonant controllers use `pelib_pid.h/.c` and shared filter primitives |
 | v0.7 — Calibration and controller extensions | Nonlinear/temperature calibration beyond NTC; back-calculation, manual/automatic tracking and gain-change behavior where required | Specify calibration domain/data and transition semantics with independent expected results; no runtime framework machinery |
 | Application expansion | Standalone boost use case and Buck/Boost/PFC integration examples | Reuse buck-boost operations where complete; use public value APIs. Actual board wiring, SDK and qualification remain consuming-application work |
 

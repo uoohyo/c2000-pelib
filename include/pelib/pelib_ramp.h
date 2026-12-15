@@ -1,15 +1,15 @@
 /*!
- * @file control_ramp.h
+ * @file pelib_ramp.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief Ramp object configuration and lifecycle.
  */
 
-#ifndef CONTROL_RAMP_H
-#define CONTROL_RAMP_H
+#ifndef PELIB_RAMP_H
+#define PELIB_RAMP_H
 
 // Library
-#include "control_status.h"
+#include "pelib_status.h"
 
 /*!
  * @struct f32RampConfig
@@ -59,4 +59,4 @@ CONTROL_STATUS resetRampF32(f32RampState* pstState);
  */
 CONTROL_STATUS stepRampF32(f32RampState* pstState, float f32Target, float* pf32Output);
 
-#endif // CONTROL_RAMP_H
+#endif // PELIB_RAMP_H

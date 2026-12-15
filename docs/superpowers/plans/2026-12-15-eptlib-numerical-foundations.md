@@ -10,15 +10,15 @@
 
 ## Filter consolidation
 
-Modify `include/control/control_filter.h`, `source/control_filter.c`, `CMakeLists.txt`, `tests/test_headers.c`, algorithm tests that include the moved headers, `examples/frequency_tracking.h/.c`, and affected docs. Locate every other dependency before moving:
+Modify `include/pelib/pelib_filter.h`, `source/pelib_filter.c`, `CMakeLists.txt`, `tests/test_headers.c`, algorithm tests that include the moved headers, `examples/frequency_tracking.h/.c`, and affected docs. Locate every other dependency before moving:
 
 ```sh
-rg -n 'control_(sogi|fll|sogi_fll)' include source tests examples CMakeLists.txt README.md docs .github
+rg -n 'pelib_(sogi|fll|sogi_fll)' include source tests examples CMakeLists.txt README.md docs .github
 ```
 
-Move public types/declarations from `control_sogi.h`, `control_fll.h`, `control_sogi_fll.h` into `control_filter.h`. Move their implementations and private helpers into `control_filter.c`; resolve private-helper name collisions locally. Preserve public function names, state layouts, arithmetic order, validation, reset, low-signal behavior and transaction semantics in this work unit.
+Move public types/declarations from `pelib_sogi.h`, `pelib_fll.h`, `pelib_sogi_fll.h` into `pelib_filter.h`. Move their implementations and private helpers into `pelib_filter.c`; resolve private-helper name collisions locally. Preserve public function names, state layouts, arithmetic order, validation, reset, low-signal behavior and transaction semantics in this work unit.
 
-Delete all six original header/source files. Remove their explicit source entries and header-isolation entries from CMake. Update every include to `control/control_filter.h` (or the established local form inside library headers). Keep `test_sogi.c`, `test_fll.c` and `test_sogi_fll.c` as separate algorithm tests. Do not leave umbrella includes, forwarding headers or implementation `.c` includes.
+Delete all six original header/source files. Remove their explicit source entries and header-isolation entries from CMake. Update every include to `pelib/pelib_filter.h` (or the established local form inside library headers). Keep `test_sogi.c`, `test_fll.c` and `test_sogi_fll.c` as separate algorithm tests. Do not leave umbrella includes, forwarding headers or implementation `.c` includes.
 
 Establish the current passing Debug/Release baseline, perform the move, then run the same tests and format/dependency checks. Link minimal FLL-only, SOGI-only, single-channel and two-axis consumers using the unified source/header and its actual dependencies. Independence means independent state/API, not a separate object file; document any archive code-size effect and measure target section elimination during qualification.
 
@@ -28,7 +28,7 @@ Commit: `♻️ Consolidate filter implementations and public APIs`.
 
 ## Precision foundation
 
-Modify `control_status.h`, CMake public definitions, header tests, numerical/portability docs and test support. Add `tests/test_precision.c`; register its compile/link checks. Keep checks independent of byte size. Define `PELIB_ENABLE_F64` default ON consistently for CMake and direct consumers. Validate F32 format and, when enabled, binary64 `double`; guard F64 declarations/definitions consistently. Verify F32 coefficient-design intermediate requirements as specified in the design.
+Modify `pelib_status.h`, CMake public definitions, header tests, numerical/portability docs and test support. Add `tests/test_precision.c`; register its compile/link checks. Keep checks independent of byte size. Define `PELIB_ENABLE_F64` default ON consistently for CMake and direct consumers. Validate F32 format and, when enabled, binary64 `double`; guard F64 declarations/definitions consistently. Verify F32 coefficient-design intermediate requirements as specified in the design.
 
 Test enabled and disabled builds, repeated standalone headers and a consumer linked against the corresponding configuration. A deliberately unsupported numeric format must fail compilation with a useful diagnostic. Do not claim a target ABI works without an actual compiler check.
 
@@ -38,7 +38,7 @@ Commit: `✨ Define dual-precision build and validation contracts`.
 
 ## Complete filters
 
-Only production files: `control_filter.h/.c`. Extend `tests/test_filter.c`, `test_lpf1.c`, `test_sogi.c`, `test_fll.c`, `test_sogi_fll.c`; add `tests/test_filter_f64.c`. Extend `tools/generate_filter_reference.py`, `tools/generate_sogi_reference.py`, `tools/generate_sogi_fll_reference.py` and their `tests/reference/` fixtures as the corresponding behavior expands. Do not create a second coefficient engine or a separate APF/SOGI/FLL source.
+Only production files: `pelib_filter.h/.c`. Extend `tests/test_filter.c`, `test_lpf1.c`, `test_sogi.c`, `test_fll.c`, `test_sogi_fll.c`; add `tests/test_filter_f64.c`. Extend `tools/generate_filter_reference.py`, `tools/generate_sogi_reference.py`, `tools/generate_sogi_fll_reference.py` and their `tests/reference/` fixtures as the corresponding behavior expands. Do not create a second coefficient engine or a separate APF/SOGI/FLL source.
 
 Required public surface (F64 counterparts replace F32/float/f32 consistently):
 
@@ -68,9 +68,9 @@ Split commits into first-order/APF, band-edge coverage, and F64/current tracking
 
 ## Complete sensors
 
-Modify `control_sensor.h/.c`, `tests/test_sensor.c`, `examples/control_loop.c` configuration, related reference fixtures and contracts. Add `tests/test_sensor_calibration.c`, `test_ntc.c` and precision cases; update CMake test lists. Keep hardware acquisition external.
+Modify `pelib_sensor.h/.c`, `tests/test_sensor.c`, `examples/control_loop.c` configuration, related reference fixtures and contracts. Add `tests/test_sensor_calibration.c`, `test_ntc.c` and precision cases; update CMake test lists. Keep hardware acquisition external.
 
-Extend sensor config with an additive correction field, explicitly initialized by every caller. Preserve the zero-correction behavior. Add F64 conversion/filtering. Define `f32SensorOffsetConfig` with initial raw offset, sample count, cutoff and Ts; `f32SensorOffsetState` with owned LPF and remaining count; output contains raw offset and completion. Provide `initSensorOffsetF32`, `stepSensorOffsetF32`, `resetSensorOffsetF32` and F64 counterparts. Successful steps decrement once; exhausted calibration holds exactly; count zero means already complete. Invalid samples do not consume count. Seed calibration LPF to the configured initial estimate through a public filter-seed operation in `control_filter`, not direct external history writes.
+Extend sensor config with an additive correction field, explicitly initialized by every caller. Preserve the zero-correction behavior. Add F64 conversion/filtering. Define `f32SensorOffsetConfig` with initial raw offset, sample count, cutoff and Ts; `f32SensorOffsetState` with owned LPF and remaining count; output contains raw offset and completion. Provide `initSensorOffsetF32`, `stepSensorOffsetF32`, `resetSensorOffsetF32` and F64 counterparts. Successful steps decrement once; exhausted calibration holds exactly; count zero means already complete. Invalid samples do not consume count. Seed calibration LPF to the configured initial estimate through a public filter-seed operation in `pelib_filter`, not direct external history writes.
 
 Provide `setSensorOffsetF32(state, offset)` and F64 to apply a finite raw offset while preserving measurement-filter history. The application chooses when to apply calibration. Add a public `seedFirstOrderF32(state, input, output)` with F64 equivalent if used by calibration; validate both history values and keep coefficients unchanged.
 
@@ -84,7 +84,7 @@ Commits: correction/F64 conversion; offset calibration; NTC/ADC decoding, each w
 
 ## Complete controller family
 
-First move `control_pi.h/.c` into `control_pid.h/.c`, preserving all current public PI behavior. Delete the original pair, update CMake/header isolation and all includes in tests/examples/docs. Run current PI/example tests unchanged. Commit this migration independently.
+First move `pelib_pi.h/.c` into `pelib_pid.h/.c`, preserving all current public PI behavior. Delete the original pair, update CMake/header isolation and all includes in tests/examples/docs. Run current PI/example tests unchanged. Commit this migration independently.
 
 Then add independent `f32PTermConfig`, `f32ITermConfig/State`, `f32DTermConfig/State` (and F64). P stores Kp in config and uses a stateless `computePTermF32(config, error, output)` operation. I and D have public `init`, `step`, `reset` and `seed` operations. I has Ki/Ts/independent bounds and accumulated value; D has Kd/Ts, optional cutoff and prior input/filter history. D filtering reuses public filter primitives. The original P term's stored result maps to the caller-owned output; it does not require extra mutable state.
 
@@ -106,7 +106,7 @@ Commit terms, full compositions, and integration/docs in separately passing unit
 
 ## Limits, utilities and ramp
 
-Modify `control_limit.h/.c`, `control_ramp.h/.c` and their tests. Add `control_util.h/.c`, `tests/test_util.c` and CMake/header entries. Reuse standard math; no new runtime dependency.
+Modify `pelib_limit.h/.c`, `pelib_ramp.h/.c` and their tests. Add `pelib_util.h/.c`, `tests/test_util.c` and CMake/header entries. Reuse standard math; no new runtime dependency.
 
 Provide `limitUpperF32/F64`, `limitLowerF32/F64`, `wrapF32/F64` and F64 bounded clamp. Wrap takes value/lower/upper/output, requires positive finite representable width, returns `[lower,upper)` for multiple turns; equal saturation bounds remain valid. Extend ramp to F64 without changing asymmetric rate or reset contracts.
 
@@ -120,7 +120,7 @@ Commit limits/wrapping, maps/constants, and ramp F64 separately.
 
 ## Frames and angles
 
-Modify `control_frame.h/.c`, `tests/test_frame.c`; add `tests/test_frame_f64.c` and `test_angle.c`. Use complete types in this family: three-phase, line (`ab/bc/ca`), stationary, rotating, angle (`rad/radPerSec`) and sin/cos pair. Preserve current zero-sequence contracts.
+Modify `pelib_frame.h/.c`, `tests/test_frame.c`; add `tests/test_frame_f64.c` and `test_angle.c`. Use complete types in this family: three-phase, line (`ab/bc/ca`), stationary, rotating, angle (`rad/radPerSec`) and sin/cos pair. Preserve current zero-sequence contracts.
 
 Provide F64 counterparts of existing transforms; `phaseToLineF32`, `lineToPhaseF32`, `twoLineToPhaseF32`, `twoLineToStationaryF32`; stationary/rotating magnitude and normalization; `stepAngleF32`, `compensateAngleF32`, `foldAngleHalfRangeF32`, `trigonometricF32`, `trigonometricDoubleAngleF32`, all with F64 counterparts. Scalar inputs are values, compound inputs const pointers, results output pointers; return `CONTROL_STATUS`. Constructors in the inventory map to documented zero-value initialization or an init operation where a valid nonzero invariant is necessary (sin/cos at zero angle is 0/1).
 

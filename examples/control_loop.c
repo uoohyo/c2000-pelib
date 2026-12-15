@@ -10,9 +10,9 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_limit.h"
-#include "control/control_pi.h"
-#include "control/control_sensor.h"
+#include "pelib/pelib_limit.h"
+#include "pelib/pelib_pi.h"
+#include "pelib/pelib_sensor.h"
 
 // Example
 #include "control_loop.h"

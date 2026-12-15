@@ -6,13 +6,13 @@ The **v0.1 core and host validation are implemented**: scalar limiter, asymmetri
 
 This is a subset of the full EPTLIB remake. The [capability review](docs/eptlib_capability_review.md) inventories all three original variants, including unused operations. The [roadmap](docs/development_plan.md) preserves their reusable functional scope while improving algorithms and removing DSP dependencies: complete numerical families/F64, synchronization/modulation, converter controls and portable peripheral value processing. Actual device I/O belongs to applications. Physical filter consolidation is implemented; the remaining restoration follows the [implementation plan](docs/superpowers/plans/2026-12-15-eptlib-remake.md).
 
-SOGI and FLL have separate state and lifecycle APIs. Use `control/control_filter.h` to access the filter primitives together. All filter declarations and implementations reside in `control_filter.h/.c`; include this header for LPF, biquad, SOGI, FLL and optional SOGI-FLL composition. An application can connect one or two SOGIs to the same FLL; see [filter composition](docs/filter_composition.md) for current signal contracts, reset behavior and a tested two-axis example.
+SOGI and FLL have separate state and lifecycle APIs. Use `pelib/pelib_filter.h` to access the filter primitives together. All filter declarations and implementations reside in `pelib_filter.h/.c`; include this header for LPF, biquad, SOGI, FLL and optional SOGI-FLL composition. An application can connect one or two SOGIs to the same FLL; see [filter composition](docs/filter_composition.md) for current signal contracts, reset behavior and a tested two-axis example.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| `include/control/` | Public C headers and common error contracts |
+| `include/pelib/` | Public C headers and common error contracts |
 | `source/` | Independent numerical core implementations and optional compositions |
 | `tests/` | Numerical, lifecycle, integration, header, and dependency tests; fixed reference vectors |
 | `examples/` | Host control loop and two-axis SOGI/FLL composition examples |

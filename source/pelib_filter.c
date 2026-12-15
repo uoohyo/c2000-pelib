@@ -1,5 +1,5 @@
 /*!
- * @file control_filter.c
+ * @file pelib_filter.c
  * @author uoohyo
  * @date 2026-12-15
  * @brief Filter coefficient design, independent states, and transactional compositions.
@@ -10,8 +10,8 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_filter.h"
-#include "control/control_limit.h"
+#include "pelib/pelib_filter.h"
+#include "pelib/pelib_limit.h"
 
 CONTROL_STATUS initLpf1F32(f32Lpf1State* pstState, float f32CutoffHz, float f32SampleTimeSec)
 {

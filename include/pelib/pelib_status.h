@@ -1,12 +1,12 @@
 /*!
- * @file control_status.h
+ * @file pelib_status.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief Common status values and numeric-format requirements for the C11 API.
  */
 
-#ifndef CONTROL_STATUS_H
-#define CONTROL_STATUS_H
+#ifndef PELIB_STATUS_H
+#define PELIB_STATUS_H
 
 // Standard library
 #include <float.h>
@@ -33,4 +33,4 @@ typedef enum
     CONTROL_NUMERIC_ERROR     ///< A calculation or coefficient is not representable.
 } CONTROL_STATUS;
 
-#endif // CONTROL_STATUS_H
+#endif // PELIB_STATUS_H

@@ -11,7 +11,7 @@
 #include <string.h>
 
 // Library
-#include "control/control_sensor.h"
+#include "pelib/pelib_sensor.h"
 
 // Test support
 #include "test_support.h"

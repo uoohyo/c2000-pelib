@@ -34,7 +34,7 @@ def find_violations(source):
     for match in INCLUDES.finditer(without_comments):
         header = match[2]
         if header not in STANDARD_HEADERS and not re.fullmatch(
-            r'(?:control/)?control_[a-z0-9_]+\.h', header
+            r'(?:pelib/)?pelib_[a-z0-9_]+\.h', header
         ):
             violations.append(f"external header: {header}")
 
@@ -46,12 +46,12 @@ def find_violations(source):
 
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
-    if not (root / "include/control").is_dir() or not (root / "source").is_dir():
+    if not (root / "include/pelib").is_dir() or not (root / "source").is_dir():
         print(f"Missing core directories: {root}", file=sys.stderr)
         return 1
 
     violations = []
-    files = sorted(path for directory in (root / "include/control", root / "source")
+    files = sorted(path for directory in (root / "include/pelib", root / "source")
                    for path in directory.rglob('*') if path.suffix in {'.c', '.h'})
     for path in files:
         for violation in find_violations(path.read_text(encoding="utf-8")):

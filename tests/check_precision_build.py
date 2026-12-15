@@ -23,8 +23,8 @@ def main():
         for name, settings, accepted in cases:
             source = root / (name + ".c")
             source.write_text('#include <float.h>\n' + settings +
-                              '#include "control/control_status.h"\n'
-                              '#include "control/control_status.h"\n'
+                              '#include "pelib/pelib_status.h"\n'
+                              '#include "pelib/pelib_status.h"\n'
                               'int main(void) { return CONTROL_OK; }\n')
             result = subprocess.run([compiler, '-std=c11', '-I' + include, '-c', str(source),
                                      '-o', str(root / (name + '.o'))],

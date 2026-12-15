@@ -11,7 +11,7 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_limit.h"
+#include "pelib/pelib_limit.h"
 
 // Test support
 #include "test_support.h"

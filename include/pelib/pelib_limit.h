@@ -1,15 +1,15 @@
 /*!
- * @file control_limit.h
+ * @file pelib_limit.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief Finite scalar limiting with explicit error reporting.
  */
 
-#ifndef CONTROL_LIMIT_H
-#define CONTROL_LIMIT_H
+#ifndef PELIB_LIMIT_H
+#define PELIB_LIMIT_H
 
 // Library
-#include "control_status.h"
+#include "pelib_status.h"
 
 /*!
  * @fn limitF32
@@ -22,4 +22,4 @@
  */
 CONTROL_STATUS limitF32(float f32Input, float f32Min, float f32Max, float* pf32Output);
 
-#endif // CONTROL_LIMIT_H
+#endif // PELIB_LIMIT_H

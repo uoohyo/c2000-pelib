@@ -1,5 +1,5 @@
 /*!
- * @file control_limit.c
+ * @file pelib_limit.c
  * @author uoohyo
  * @date 2026-12-15
  * @brief Clamp finite scalar values without modifying outputs on error.
@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 // Library
-#include "control/control_limit.h"
+#include "pelib/pelib_limit.h"
 
 CONTROL_STATUS limitF32(float f32Input, float f32Min, float f32Max, float* pf32Output)
 {
