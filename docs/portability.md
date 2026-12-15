@@ -2,15 +2,18 @@
 
 ## Build boundaries
 
-The host build compiles headers and tests using a C11 compiler and CMake. Python is used only for core dependency checks and checker regression tests. With `BUILD_TESTING=OFF`, CMake does not search for Python. The core target is currently INTERFACE and contains neither numerical implementations nor a binary library.
+The host build produces the static `pelib` library from an explicit C11 source list. Python is used for test tooling and independent reference generation, not by the library. With `BUILD_TESTING=OFF`, CMake does not search for Python or build tests/examples. Unix consumers link the standard math library; `pelib::pelib` propagates that dependency on the validated compilers.
 
-The CCS project stores C2000 CGT `25.11.1.LTS`, COFF ABI, and `Debug`/`Release` configurations. These are project settings, not a list of validated platforms. Both configurations use the project root as their source scope, search `include/`, and exclude `tests/`, `examples/`, `build/`, `Debug/`, `Release/`, and `.venv/` from compilation. Keep core implementations in `source/`. Validate C11 support, language options, ABI, and target MCU when introducing the first implementation.
+Baseline GNU/Clang core flags include `-Wall -Wextra -Wpedantic -Werror -ffp-contract=off`. Debug and Release use CMake's normal optimization settings; fast-math is not enabled. Coefficient design and some validation expressions use `double`, which is binary64 on the verified hosts. Public numerical storage is binary32 float. Targets with a different double model, math library, byte width, or ABI require independent verification.
+
+The CCS project stores C2000 CGT `25.11.1.LTS`, COFF ABI, and `Debug`/`Release` configurations. These are project settings, not a list of validated platforms. Both configurations use the project root as their source scope, search `include/`, and exclude `tests/`, `examples/`, `build/`, `Debug/`, `Release/`, and `.venv/` from compilation. Keep core implementations in `source/`. Validate C11 support, math functions, language options, ABI, and target MCU before a target build.
 
 ## Check coverage
 
 | Check | Coverage |
 | --- | --- |
-| `public_headers` | Isolated and repeated inclusion of the current public header, and float characteristics |
+| `public_headers` | Each public header is compiled in a separate translation unit with repeated inclusion; float characteristics are checked |
+| Module tests and `example` | Numerical references, bounds, initialization/reset, independent objects, error preservation, and public API composition |
 | `test_support` | Absolute/relative tolerances, nonfinite values, negative tolerances, and extreme values |
 | `test_support_ndebug` | Checks remain active when `NDEBUG` is defined |
 | `*_reject_*` | Process failure for false conditions, NaN, and mismatched values |
@@ -37,19 +40,57 @@ ctest --test-dir build/host-sanitize --output-on-failure
 
 GitHub Actions targets GCC and Clang in Debug and Release on Ubuntu 24.04. A workflow definition is separate from a successful remote run. Host tests do not establish MCU execution time, ADC/PWM timing, or control-system stability.
 
-## Verified environment
+## Verified environments
 
-The following results describe foundation validation on 2026-12-15. They are not a supported-platform list for numerical algorithms.
+Validation date: 2026-12-15. Source and tests: `88f8592`. The results below establish host behavior only; no other architecture, MCU, Windows toolchain, or CCS compiler is claimed as verified.
 
 | Item | Result |
 | --- | --- |
-| Host | macOS, arm64, Darwin 27.2.0 |
-| C compiler | Apple Clang 21.0.0 (`clang-2100.4.1.1`) |
-| Tools | CMake/CTest 4.5.1, Python 3.9.6, clang-format 18.1.8 |
-| Debug / Release | CTest 11/11 passed in each; Release `-DNDEBUG` confirmed |
-| Sanitizers | CTest 11/11 passed with AddressSanitizer and UndefinedBehaviorSanitizer |
-| Checker tests | Seven Python dependency-checker regression tests passed |
-| Style | C/H formatting, English comments, file Doxygen, include guards, and naming reviewed |
-| Header-only configuration | Configured and built with `BUILD_TESTING=OFF` without searching for Python |
-| CCS settings | XML parsed and source/include paths checked in both configurations; CCS build not run |
-| GitHub Actions | YAML syntax and configuration checked; remote runs and GNU GCC validation not performed |
+| macOS host | arm64, Darwin 27.2.0 |
+| macOS compiler | Apple Clang 21.0.0 (`clang-2100.4.1.1`) |
+| macOS tools | CMake/CTest 4.5.1, Python 3.9.6, clang-format 18.1.8 |
+| Clang Debug / Release | CTest 22/22 passed in each; Release uses `-O3 -DNDEBUG` |
+| Clang sanitizers | CTest 22/22 passed with AddressSanitizer and UndefinedBehaviorSanitizer |
+| Linux host | Docker Linux aarch64, `gcc:14` image |
+| GNU compiler | GCC 14.4.0, independent of Apple's `/usr/bin/gcc` alias |
+| Linux tools | CMake/CTest 3.31.6, Python 3.13.5 |
+| GCC Debug / Release | CTest 22/22 passed in each without a TI SDK or TI environment settings |
+| Dependency scanner | 18 core C/header files pass; seven scanner regression tests pass |
+| Style | Pinned formatter passes; naming, English comments, Doxygen, initialization declarations, and guards reviewed |
+| Core-only build | Static library builds with `BUILD_TESTING=OFF` without Python discovery |
+| Direct compiler build | Clang builds all core sources plus the example without CMake; final duty 0.430250 |
+| Reference reproducibility | All four CSV fixtures reproduce byte-for-byte on Python 3.9.6 |
+| CCS | Committed XML configuration reviewed; CCS compilation and device execution not performed |
+| GitHub Actions | Workflow configured for GCC/Clang on Ubuntu; remote execution is not included in these local results |
+
+The Linux container received only a read-only source mount. Build outputs and package installation stayed in its temporary filesystem. Image digest: `sha256:ae5dd864170e7b0829922d8f25a9bf69443d304ef2b86aef6f86b858a4899779`.
+
+To repeat the GCC checks from the repository root with Docker available:
+
+```sh
+docker run --rm --mount "type=bind,source=$PWD,target=/src,readonly" \
+    gcc:14@sha256:ae5dd864170e7b0829922d8f25a9bf69443d304ef2b86aef6f86b858a4899779 \
+    bash -c 'set -eu
+apt-get update -qq
+apt-get install -y -qq cmake python3
+for mode in Debug Release; do
+    cmake -S /src -B /tmp/host-$mode -DCMAKE_C_COMPILER=gcc \
+        -DCMAKE_BUILD_TYPE=$mode -DBUILD_TESTING=ON
+    cmake --build /tmp/host-$mode -j4
+    ctest --test-dir /tmp/host-$mode --output-on-failure
+done'
+```
+
+Package repositories can change the CMake/Python versions installed by that command; inspect versions in each run. The verified container architecture was aarch64.
+
+Direct Clang example build:
+
+```sh
+mkdir -p build
+clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
+    -Iinclude -Iexamples source/*.c examples/control_loop.c examples/main.c \
+    -lm -o build/control_loop_direct
+./build/control_loop_direct
+```
+
+Detailed response models, tolerances, convergence measurements, and DC limitations are recorded in [validation.md](validation.md). No performance optimization, real-time scheduling guarantee, or hardware protection behavior is claimed.

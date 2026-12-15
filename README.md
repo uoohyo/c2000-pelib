@@ -2,17 +2,17 @@
 
 A portable C11 control and signal-processing library project. The core is independent of any specific DSP, MCU, operating system, or TI SDK. Applications own sample acquisition, execution timing, and device outputs.
 
-The current scope is **repository structure, common status codes, coding standards, and host build/test infrastructure**. Limiters, PI controllers, filters, sensor processing, SOGI, FLL, and coordinate transforms are planned in the [development roadmap](docs/development_plan.md) and are not yet implemented.
+The **v0.1 core and host validation are implemented**: scalar limiter, asymmetric ramp, PI with conditional anti-windup, LPF1, biquad LPF/HPF/BPF/Notch, sensor conversion, fixed-frequency SOGI, SOGI-FLL, and Clarke/Park transforms with inverses. See the [numerical contracts](docs/numerical_contract.md) and [measured validation results](docs/validation.md). MCU execution and timing have not been validated.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `include/control/` | Public C headers and common error contracts |
-| `source/` | Numerical core implementations; currently empty |
-| `tests/` | Header isolation, test helpers, and dependency-checker regression tests |
-| `examples/` | Host and application examples; currently empty |
-| `tools/` | Core dependency checks |
+| `source/` | Numerical core implementations and private SOGI coefficient interface |
+| `tests/` | Numerical, lifecycle, integration, header, and dependency tests; fixed reference vectors |
+| `examples/` | Host ADC → sensor → PI → duty example |
+| `tools/` | Dependency checks and independent reference generators |
 | `docs/` | Development scope, numerical and object contracts, portability, and validation |
 | `.github/workflows/host.yml` | GCC/Clang Debug/Release tests and formatting checks |
 
@@ -34,7 +34,15 @@ python3 tools/check_core_dependencies.py
 
 When changing compilers, use a separate build directory with `-DCMAKE_C_COMPILER=clang` or `-DCMAKE_C_COMPILER=gcc`. On macOS, `/usr/bin/gcc` may be Apple Clang; check the actual compiler with `--version`.
 
-Currently, `pelib::pelib` is a [CMake INTERFACE target](https://cmake.org/cmake/help/latest/command/add_library.html#interface-libraries) that provides C11 requirements and include paths. It does not produce an `.a` or `.lib` archive. When adding the first core implementation, convert `pelib` to a `STATIC` target and list its source files explicitly. Passing these tests does not establish algorithm correctness or device compatibility.
+`pelib::pelib` aliases the static `pelib` library (`libpelib.a` on the validated hosts). It publishes the C11 requirement and `include/` path and links the standard math library on the validated Unix toolchains. A consuming CMake target can use `target_link_libraries(my_application PRIVATE pelib::pelib)` after `add_subdirectory`.
+
+Use `-DBUILD_TESTING=OFF` for the library alone; this does not discover Python or build host executables. With testing enabled, run the example using:
+
+```sh
+./build/host-debug/control_loop_example
+```
+
+It simulates 12-bit ADC codes mapped to volts, applies a 20 Hz sensor LPF, compares the filtered voltage to 2.5 V, and computes a duty command limited to `[0, 0.95]`. It demonstrates public `init`, `step`, and `reset` calls; it does not model a plant or drive hardware. The [example source](examples/control_loop.c) checks every API return value.
 
 ## Coding style checks
 

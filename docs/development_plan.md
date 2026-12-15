@@ -4,9 +4,9 @@ The goal is a DSP- and MCU-independent control library built around explicit C o
 
 ## Current scope
 
-The repository provides its directory structure, common C11 status codes, coding standards, host CMake/CTest infrastructure, test helpers, core dependency checks, and GitHub Actions configuration. Numerical functions and state structures will be added together with their contracts and tests during implementation.
+All v0.1 core modules and the host integration example are implemented. Acceptance checks pass on the environments listed in [portability.md](portability.md). [validation.md](validation.md) records numerical conditions, tolerances, and measured limits. This completion covers source and host behavior, not a published release or MCU qualification.
 
-## v0.1 implementation sequence
+## Implemented v0.1 scope
 
 | Stage | Deliverable | Acceptance criteria |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ The repository provides its directory structure, common C11 status codes, coding
 | Coordinate transforms | Clarke/Park and inverse transforms | Amplitude invariance, zero sequence, known values, and round trips |
 | Integration | Synthetic ADC input → sensor → PI → limited output | Public API use, error handling, host GCC/Clang, and Debug/Release checks |
 
-Use the `control_` file prefix and the `F32` precision suffix for numerical functions. Follow numerical type naming such as `f32PiState`. The proposed coordinate types are `f32ThreePhase`, `f32Stationary`, and `f32Rotating`. State structure layouts are not a stable ABI.
+Use the `control_` file prefix and the `F32` precision suffix for numerical functions. Follow numerical type naming such as `f32PiState`. The coordinate types are `f32ThreePhase`, `f32Stationary`, and `f32Rotating`. State structure layouts are not a stable ABI.
 
-Place implementations in `source/control_<module>.c`, public headers in `include/control/control_<module>.h`, and tests in `tests/test_<module>.c`. When adding the first core source, convert the CMake `pelib` target to `STATIC` and list sources explicitly. Add reference generators under `tools/` and fixed vectors under `tests/reference/` when needed.
+Place implementations in `source/control_<module>.c`, public headers in `include/control/control_<module>.h`, and tests in `tests/test_<module>.c`. The CMake `pelib` target is `STATIC` with explicit source files. Add reference generators under `tools/` and fixed vectors under `tests/reference/` when needed.
 
 ## Scope boundaries
 
