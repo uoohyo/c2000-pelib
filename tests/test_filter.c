@@ -86,6 +86,27 @@ int main(void)
     TEST_CHECK(checkGain(0, 100.0F, 0.70710678F, 100.0F, sqrt(0.5), 0.001) == EXIT_SUCCESS);
     TEST_CHECK(checkGain(1, 100.0F, 0.70710678F, 0.0F, 0.0, 1e-4) == EXIT_SUCCESS);
     TEST_CHECK(checkGain(2, 100.0F, 2.0F, 100.0F, 1.0, 0.001) == EXIT_SUCCESS);
+    for (int iKind = 0; iKind < 4; ++iKind)
+    {
+        for (int iQuality = 0; iQuality < 2; ++iQuality)
+        {
+            float f32Q = iQuality == 0 ? 2.0F : 10.0F;
+            for (int iFrequency = 0; iFrequency < 3; ++iFrequency)
+            {
+                float  f32Frequency = iFrequency == 0 ? 50.0F : (iFrequency == 1 ? 100.0F : 200.0F);
+                double f64Ratio = tan(3.141592653589793 * f32Frequency * (double)0.0001F) /
+                                  tan(3.141592653589793 * 100.0 * (double)0.0001F);
+                double f64Real = 1.0 - f64Ratio * f64Ratio;
+                double f64Numerator =
+                    iKind == 0 ? 1.0
+                               : (iKind == 1 ? f64Ratio * f64Ratio
+                                             : (iKind == 2 ? f64Ratio / f32Q : fabs(f64Real)));
+                double f64Expected = f64Numerator / hypot(f64Real, f64Ratio / f32Q);
+                TEST_CHECK(checkGain(iKind, 100.0F, f32Q, f32Frequency, f64Expected, 0.002) ==
+                           EXIT_SUCCESS);
+            }
+        }
+    }
     for (int iCenter = 0; iCenter < 2; ++iCenter)
     {
         float f32Center = iCenter == 0 ? 100.0F : 120.0F;

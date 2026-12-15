@@ -17,7 +17,7 @@
 // Test support
 #include "test_support.h"
 
-static int checkTracking(float f32InitialHz, float f32Amplitude)
+static int checkTracking(float f32InitialHz, float f32Amplitude, FILE* pstReference)
 {
     f32SogiFllConfig stConfig = {f32InitialHz, 40.0F,   70.0F, 1.41421356237F,
                                  10000.0F,     0.0001F, 0.05F};
@@ -51,9 +51,18 @@ static int checkTracking(float f32InitialHz, float f32Amplitude)
                (double)f32InitialHz, (double)f32Amplitude, (double)f32Target,
                (double)(iLastOutside + 1) * stConfig.f32SampleTimeSec,
                (double)(f32Maximum - f32Minimum), (double)stOutput.f32EstimatedFrequencyHz);
+        double f64Initial, f64Amplitude, f64Target, f64Final, f64Ripple, f64Settle;
+        TEST_CHECK(fscanf(pstReference, "%lf,%lf,%lf,%lf,%lf,%lf", &f64Initial, &f64Amplitude,
+                          &f64Target, &f64Final, &f64Ripple, &f64Settle) == 6);
+        TEST_CHECK((float)f64Initial == f32InitialHz && (float)f64Amplitude == f32Amplitude &&
+                   (float)f64Target == f32Target);
+        TEST_CHECK(checkNearF32(stOutput.f32EstimatedFrequencyHz, (float)f64Final, 0.05F, 0.0F));
+        TEST_CHECK(fabs((double)(f32Maximum - f32Minimum) - f64Ripple) < 0.02);
         if (f32Amplitude == 1.0F)
         {
             TEST_CHECK(iLastOutside < 10000);
+            TEST_CHECK(fabs((iLastOutside + 1) * (double)stConfig.f32SampleTimeSec - f64Settle) <
+                       0.01);
         }
     }
     for (int iSample = 0; iSample < 10000; ++iSample)
@@ -110,12 +119,17 @@ static int checkReference(void)
 int main(void)
 {
     TEST_CHECK(checkReference() == EXIT_SUCCESS);
+    FILE* pstTracking = fopen(CONTROL_REFERENCE_DIR "/sogi_fll_tracking.csv", "r");
+    TEST_CHECK(pstTracking != NULL);
+    char pcHeader[128];
+    TEST_CHECK(fgets(pcHeader, sizeof(pcHeader), pstTracking) != NULL);
     const float f32Amplitudes[] = {0.1F, 0.5F, 1.0F};
     for (int iIndex = 0; iIndex < 3; ++iIndex)
     {
-        TEST_CHECK(checkTracking(50.0F, f32Amplitudes[iIndex]) == EXIT_SUCCESS);
-        TEST_CHECK(checkTracking(60.0F, f32Amplitudes[iIndex]) == EXIT_SUCCESS);
+        TEST_CHECK(checkTracking(50.0F, f32Amplitudes[iIndex], pstTracking) == EXIT_SUCCESS);
+        TEST_CHECK(checkTracking(60.0F, f32Amplitudes[iIndex], pstTracking) == EXIT_SUCCESS);
     }
+    TEST_CHECK(fclose(pstTracking) == 0);
     f32SogiFllConfig stConfig = {50.0F, 40.0F, 70.0F, 1.41421356237F, 10000.0F, 0.0001F, 0.05F};
     f32SogiFllState  stState, stOther, stBefore;
     memset(&stState, 0xA5, sizeof(stState));
