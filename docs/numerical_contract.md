@@ -399,3 +399,26 @@ by one half before addition avoids intermediate overflow for finite large inputs
 must have matching units and quadrature convention. Pure/mixed rotations and reconstruction
 are checked against 640 independently generated rotating-phasor vectors in each precision.
 Sequence extraction does not remove SOGI's DC quadrature response.
+
+
+## Detector-independent PLL
+
+`pelib_pll.h/.c` owns synchronization compositions; all filters remain in `pelib_filter`.
+`f32PllConfig`/`f64PllConfig` specifies nominal/minimum/maximum Hz, sample period, signed
+Kp/Ki, correction-filter cutoff and initial phase. Minimum frequency is positive, nominal
+lies inside the inclusive range, and maximum lies below Nyquist. The corresponding
+angular speeds and correction limits must be representable. Kp uses rad/s per detector
+unit, and Ki uses rad/s squared per detector unit.
+
+The public full PI controller uses conditional integration with integral and output limits
+`2*pi*(minHz-nominalHz)` and `2*pi*(maxHz-nominalHz)`. Its correction passes through the
+shared exponential LPF1. Frequency is `nominalHz + filteredCorrection/(2*pi)`, bounded to
+the configured range. Reset clears both histories and restores nominal frequency and the
+wrapped initial angle. No nominal frequency or cutoff is embedded in the implementation.
+
+The phase stored at entry corresponds to the current input sample. `stepPllF32/F64`
+returns the phase advanced by the estimated frequency times Ts, for the next sample.
+`holdPllF32/F64` advances that phase at the last frequency without changing PI or filter
+histories. A zero detector error is not equivalent to hold because it can change correction
+filter output. Compositions use hold when their amplitude gate is closed. Neither operation
+claims phase lock or protection status. Failures preserve the entire state and result.
