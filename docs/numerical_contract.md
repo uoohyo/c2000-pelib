@@ -467,3 +467,36 @@ on the detector. Reconstruct the two sequence planes using d/q; do not add two c
 the passed-through common mode. All frames use the entry phase, while loop output is for
 the next sample. Reset restores initial phase/frequency and clears all four LPF histories.
 Any later controller/filter failure preserves the entire composition and output.
+
+## Modulation and compare counts
+
+`spaceVectorStationaryF32/F64` accepts physical stationary alpha/beta voltages and a finite
+positive DC-link voltage. Zero sequence is finite but does not affect the three-wire line
+voltages. The rotating entry point first transforms the complete d/q vector using the
+supplied angle; vector direction can differ from frame direction. Returned `f32Duty3` /
+`f64Duty3` contains normalized A/B/C duties and a saturation flag.
+
+Symmetric SVPWM is evaluated through its equivalent phase min/max common mode. With
+zero-common-mode phase voltages vA/vB/vC, let span=max(v)-min(v), offset=-(max(v)+min(v))/2.
+For span<=Vdc, duty=0.5+(v+offset)/Vdc. Otherwise all requested phase voltages use the single
+factor Vdc/span before computing duties. This is the same normalization of both active
+vector dwells by their original sum. It preserves requested vector direction in overmodulation.
+Zero input produces three 0.5 duties. The full-cycle linear range is planar amplitude
+A<=Vdc/sqrt(3), although the instantaneous hexagon boundary depends on vector angle.
+
+`thirdHarmonicInjectionF32/F64` independently accepts stationary voltage values. For vector
+angle phi and magnitude A, its three phase requests are
+`A*cos(phi-2*k*pi/3) - (A/6)*cos(3*phi)`, k=0,1,2. The third harmonic is common to all phases
+and cancels from line voltages. The implementation evaluates that common mode algebraically
+from scaled alpha/beta without requiring an angle or overflowing squared physical values.
+If any phase exceeds Vdc/2 in magnitude, one radial scale brings the largest absolute phase
+to Vdc/2. The full-cycle linear range is again A<=Vdc/sqrt(3). This is sinusoidal third-harmonic
+injection; it is distinct from SVPWM's min/max common mode. Both outputs stay within [0,1].
+A set saturation flag means radial scaling occurred, not an error.
+
+`dutyToCompareF32/F64` converts one finite duty and a nonzero unsigned 32-bit period count
+to an unsigned compare count. Duty is saturated to [0,1], multiplication uses binary64,
+and rounding chooses the nearest count with half-count ties upward. Zero and unity map
+exactly to zero and period, including UINT32_MAX. The period is an abstract full-scale
+compare count, not a register encoding; counter direction, register offsets and polarity
+belong to the application. Invalid inputs preserve outputs before any integer conversion.

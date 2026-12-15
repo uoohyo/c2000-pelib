@@ -137,3 +137,18 @@ matches the negative amplitude within 0.01 input units; both q components remain
 0.01. Tests include zero sequence, immediate input-loss gating, restart/reset, invalid
 configuration and controller overflow after all four candidate LPFs have advanced.
 Cached-coefficient decoupling is checked independently in the frame tests.
+
+
+## Modulation and timer counts
+
+`generate_svpwm_reference.py` independently evaluates six-sector active-vector dwells for
+SVPWM and trigonometric cosine/third-harmonic phase values for injection. The 720 fixture
+rows cover zero, linear and overmodulated amplitudes across the full circle, including
+sector boundaries. Both precision tests compare duties and saturation flags, reconstruct
+line voltages in the linear range, and compare nonzero d/q rotating input with explicit
+inverse-Park composition. Huge/subnormal voltage ratios and the smallest nonzero equal
+input/DC values verify bounded outputs and correct radial-saturation decisions.
+
+Timer tests verify nearest-count rounding, half-count ties, exact zero/unity and UINT32_MAX
+endpoints, all 4097 exactly representable 12-bit duty steps, saturation and invalid-input
+preservation. No PWM register, clock divider, switching edge or device timing is exercised.
