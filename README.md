@@ -2,9 +2,20 @@
 
 A portable C11 control and signal-processing library project. The core is independent of any specific DSP, MCU, operating system, or TI SDK. Applications own sample acquisition, execution timing, and device outputs.
 
-The numerical foundation is implemented in F32 and optional F64: complete filter and PID families, sensor conversion/calibration/NTC/ADC decoding, limits and typed maps, ramp, frames and angles. Synchronization includes independent SOGI/FLL, positive/negative sequence extraction, optional SOGI-FLL/DSOGI-FLL, and basic/SRF/SOGI/DSRF PLL. Modulation provides stationary/rotating SVPWM, sinusoidal third-harmonic injection and checked timer compare counts. See the [numerical contracts](docs/numerical_contract.md) and [validation results](docs/validation.md).
+The numerical core provides F32 and optional F64 filters, full P/I/D and P/PI/PD/PID,
+sensor scaling/calibration/NTC, limits, typed maps, ramps, frames and angles.
+Synchronization includes independent SOGI/FLL, sequence extraction, optional
+SOGI-FLL/DSOGI-FLL and basic/SRF/SOGI/DSRF PLL. Modulation includes stationary/
+rotating SVPWM and third-harmonic injection.
 
-The [capability review](docs/eptlib_capability_review.md) inventories all three original EPTLIB variants, including unused operations. The [roadmap](docs/development_plan.md) preserves their reusable scope while improving algorithms and removing DSP dependencies. Converter controls and the remaining portable peripheral calculations/codecs follow the [implementation plan](docs/superpowers/plans/2026-12-15-eptlib-remake.md). Acquisition and device operations remain [application responsibilities](docs/io_integration.md).
+[English API](https://uoohyo.github.io/c2000-pelib/en/) ·
+[한국어 API](https://uoohyo.github.io/c2000-pelib/ko/) ·
+[Downloads and test results](https://uoohyo.github.io/c2000-pelib/)
+
+The published package contains twelve C28x libraries: Debug/Release × F64 ON/OFF ×
+softlib/fpu32/fpu64. Choose one library matching your application and MCU. See
+[delivery](docs/documentation.md), [numerical contracts](docs/numerical_contract.md),
+[roadmap](docs/development_plan.md) and [application integration](docs/io_integration.md).
 
 All filter declarations and implementations reside in `pelib_filter.h/.c`. Include `pelib/pelib_filter.h` for LPF, HPF, APF, biquad, SOGI, FLL, sequence extraction and optional compositions. Independent objects remain directly callable and have their own state; see [filter composition](docs/filter_composition.md). PLL uses those public primitives from `pelib_pll.h/.c`.
 
@@ -18,7 +29,7 @@ All filter declarations and implementations reside in `pelib_filter.h/.c`. Inclu
 | `examples/` | Host control loop and two-axis SOGI/FLL composition examples |
 | `tools/` | Dependency checks and independent reference generators |
 | `docs/` | Development scope, numerical and object contracts, portability, and validation |
-| `.github/workflows/host.yml` | GCC/Clang Debug/Release tests and formatting checks |
+| `.github/workflows/host.yml` | Host tests, CCS build/link matrix, formatting and bilingual documentation delivery |
 
 ## Host build and tests
 
@@ -48,7 +59,7 @@ Use `-DBUILD_TESTING=OFF` for the library alone; this does not discover Python o
 ./build/host-debug/control_loop_example
 ```
 
-It simulates 12-bit ADC codes mapped to volts, applies a 20 Hz sensor LPF, compares the filtered voltage to 2.5 V, and computes a duty command limited to `[0, 0.95]`. It demonstrates public `init`, `step`, and `reset` calls; it does not model a plant or drive hardware. The [example source](examples/control_loop.c) checks every API return value.
+It simulates synthetic sensor samples mapped to volts, applies a 20 Hz sensor LPF, compares the filtered voltage to 2.5 V, and computes a duty command limited to `[0, 0.95]`. It demonstrates public `init`, `step`, and `reset` calls; it does not model a plant or drive hardware. The [example source](examples/control_loop.c) checks every API return value.
 
 ## Coding style checks
 
@@ -67,7 +78,11 @@ These development-tool commands target macOS/Linux. On Windows, use `.venv/Scrip
 
 The root `.project`, `.cproject`, and `.ccsproject` files describe a C2000 static-library project. Both `Debug` and `Release` use the project root as their source scope and search `include/`. They explicitly exclude `tests/`, `examples/`, `build/`, `Debug/`, `Release/`, and `.venv/` from the CCS build. Core sources, public headers, documentation, and project settings remain included in the project scope; host test and example `main` functions stay out of the library.
 
-The first MCU, board, ABI, C language mode, and validated toolchain have not yet been selected. The existing CCS settings do not establish platform support. The default host build does not read them. See [portability and validation](docs/portability.md) for boundaries and recorded checks.
+CCS 21.1 and C28x CGT 25.11.1.LTS build with C11, EABI and strict floating-point
+semantics. The checked-in project defaults to softlib with F64 enabled. The delivery
+script builds all twelve variants in temporary projects and verifies every enabled
+public symbol against its math runtime. FPU variants require compatible hardware.
+See [portability](docs/portability.md) for reproduction and validation boundaries.
 
 ## Development rules
 
@@ -75,7 +90,7 @@ The first MCU, board, ABI, C language mode, and validated toolchain have not yet
 - Add independent expected values and failure/recovery tests for new behavior. Tests must remain active under `NDEBUG`.
 - Compile each new public header in isolation without prerequisite headers.
 - Keep generated files in `build/`, `Debug/`, or `Release/` and out of version control.
-- GitHub Actions validates pull requests and pushes to `main`; it does not publish releases or create tags.
-- Write repository documentation and code comments in English.
+- GitHub Actions validates pull requests and pushes to `main`; successful main runs publish verified libraries and documentation to GitHub Pages.
+- Write source comments and repository documentation in English; maintain the Korean API translation catalog.
 
 A distribution license has not yet been selected.

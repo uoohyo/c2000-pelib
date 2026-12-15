@@ -2,7 +2,7 @@
  * @file pelib_sensor.h
  * @author uoohyo
  * @date 2026-12-15
- * @brief ADC-independent conversion with optional owned low-pass filtering.
+ * @brief Acquisition-independent conversion with optional owned low-pass filtering.
  */
 
 #ifndef PELIB_SENSOR_H
@@ -182,25 +182,6 @@ CONTROL_STATUS computeNtcResistanceF32(float f32SupplyVoltage, float f32SeriesRe
  */
 CONTROL_STATUS convertNtcF32(const f32NtcConfig* pstConfig, float f32Voltage,
                              float* pf32TemperatureC);
-
-/*!
- * @fn decodeAdc18
- * @brief Decode an unsigned 18-bit two's-complement payload without bit fields.
- * @param[in] u32Word Payload in bits 17..0; upper bits must be zero.
- * @param[out] pi32Code Signed code in [-131072,131071], preserved on failure.
- * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
- */
-CONTROL_STATUS decodeAdc18(uint32_t u32Word, int32_t* pi32Code);
-
-/*!
- * @fn decodeAdc18Serial
- * @brief Decode high then low 10-bit receive words; ignore the two trailing padding bits.
- * @param[in] u16FirstWord First received word, containing payload bits 17..8.
- * @param[in] u16SecondWord Second received word, containing payload bits 7..0 and padding.
- * @param[out] pi32Code Signed code, preserved on failure. Acquisition remains external.
- * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL or word bits above bit 9.
- */
-CONTROL_STATUS decodeAdc18Serial(uint16_t u16FirstWord, uint16_t u16SecondWord, int32_t* pi32Code);
 
 #if PELIB_ENABLE_F64
 

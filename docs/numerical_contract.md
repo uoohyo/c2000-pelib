@@ -29,7 +29,7 @@ Public structures expose storage, not permission for applications to modify coef
 
 ## Composition boundaries
 
-A sensor object owns `(input - offset) * scale + correction` conversion and an optional shared LPF. The application owns ADC acquisition, units and conversion coefficients, and selects the applicable value decoder. With filtering disabled, the converted and filtered outputs are equal. With filtering enabled, history starts at zero. Failure in the nested LPF preserves the entire sensor object and its outputs.
+A sensor object owns `(input - offset) * scale + correction` conversion and an optional shared LPF. The application owns sample acquisition, units and conversion coefficients. With filtering disabled, the converted and filtered outputs are equal. With filtering enabled, history starts at zero. Failure in the nested LPF preserves the entire sensor object and its outputs.
 
 SOGI and FLL are independent primitives. FLL consumes external detector values and does not own or execute any SOGI. Applications may connect one or more SOGIs to one FLL. The optional SOGI-FLL convenience object owns one instance of each primitive; applications must not execute its nested state independently.
 
@@ -64,7 +64,7 @@ If the candidate exceeds the upper limit with a positive increment, or falls bel
 
 Sensor conversion is `(input - inputOffset) * scale + correction`. Offset uses input units; correction uses output units and is applied before the optional LPF. Scale uses output units per input unit and may have either sign. Zero scale returns correction without evaluating the offset difference. Configurations must explicitly initialize correction, normally to zero. The application supplies acquisition and units. Integers through magnitude `2^24` are exactly representable by binary32; F64 sensor conversion preserves integers through magnitude `2^53`. Larger values can lose low bits. Both precision APIs preserve state and outputs on invalid input or nonfinite conversion/filter results.
 
-`u16FilterEnabled` is exactly zero or one. Bypass ignores cutoff and sample-period fields and returns identical converted and filtered values. Enabled filtering owns the shared LPF1 and applies it after conversion. Both output fields and the nested state are preserved on any failure. Reset preserves conversion settings and clears LPF history. Digital filtering does not replace analog anti-aliasing or validate ADC freshness, clipping, or sensor faults.
+`u16FilterEnabled` is exactly zero or one. Bypass ignores cutoff and sample-period fields and returns identical converted and filtered values. Enabled filtering owns the shared LPF1 and applies it after conversion. Both output fields and the nested state are preserved on any failure. Reset preserves conversion settings and clears LPF history. Digital filtering does not replace analog anti-aliasing or validate sample freshness, clipping, or sensor faults.
 
 For finite `fc > 0`, `Ts > 0`, and `fc*Ts < 0.5`, LPF1 uses:
 
@@ -224,7 +224,7 @@ The application applies an estimate with `setSensorOffsetF32/F64`. This changes 
 raw offset in the measurement configuration, preserving the current measurement LPF history,
 scale and correction. Acquisition and the decision to start or apply calibration are external.
 
-## NTC and ADC values
+## NTC conversion
 
 `computeNtcResistanceF32/F64` models a positive series resistor from supply to the divider
 node and an NTC from that node to ground: `Rntc = Rseries*V/(Vsupply-V)`. Supply and
@@ -236,13 +236,6 @@ resistance and beta must be finite and positive; reference temperature must be f
 above absolute zero. Nonpositive inverse temperature and nonfinite results are rejected.
 F32 temperature conversion uses binary64 intermediate resistance without storing it in F32.
 Both APIs preserve output on failure. Measurement filtering and calibration compose externally.
-
-`decodeAdc18` accepts only bits 17..0 of a two's-complement code and returns an `int32_t`
-in `[-131072,131071]`. `decodeAdc18Serial` accepts high then low 10-bit receive words,
-combines them, discards the two trailing padding bits and decodes the remaining 18 bits.
-Bits above bit 9 in either receive word are invalid; padding bits may have either value.
-Word acquisition, channel order, readiness, pin timing and SPI errors belong to the application.
-The decoder uses explicit masks/shifts and does not depend on compiler bit-field layout.
 
 Controller declarations are provided by `pelib/pelib_pid.h`; simple PI keeps its documented configuration and update equations.
 
@@ -472,7 +465,7 @@ the passed-through common mode. All frames use the entry phase, while loop outpu
 the next sample. Reset restores initial phase/frequency and clears all four LPF histories.
 Any later controller/filter failure preserves the entire composition and output.
 
-## Modulation and compare counts
+## Voltage modulation
 
 `spaceVectorStationaryF32/F64` accepts physical stationary alpha/beta voltages and a finite
 positive DC-link voltage. Zero sequence is finite but does not affect the three-wire line
@@ -497,13 +490,6 @@ If any phase exceeds Vdc/2 in magnitude, one radial scale brings the largest abs
 to Vdc/2. The full-cycle linear range is again A<=Vdc/sqrt(3). This is sinusoidal third-harmonic
 injection; it is distinct from SVPWM's min/max common mode. Both outputs stay within [0,1].
 A set saturation flag means radial scaling occurred, not an error.
-
-`dutyToCompareF32/F64` converts one finite duty and a nonzero unsigned 32-bit period count
-to an unsigned compare count. Duty is saturated to [0,1], multiplication uses binary64,
-and rounding chooses the nearest count with half-count ties upward. Zero and unity map
-exactly to zero and period, including UINT32_MAX. The period is an abstract full-scale
-compare count, not a register encoding; counter direction, register offsets and polarity
-belong to the application. Invalid inputs preserve outputs before any integer conversion.
 
 ## Runtime PI limits
 

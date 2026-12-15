@@ -2,7 +2,7 @@
  * @file control_loop.c
  * @author uoohyo
  * @date 2026-12-15
- * @brief Synthetic 12-bit ADC voltage conversion, filtering, PI, and duty limiting.
+ * @brief Synthetic sensor voltage conversion, filtering, PI, and duty limiting.
  */
 
 // Standard library
@@ -23,7 +23,7 @@ CONTROL_STATUS runControlLoopF32(float* pf32FinalDuty)
     {
         return CONTROL_INVALID_ARGUMENT;
     }
-    // ADC codes map to 0..3.3 V; the host supplies one sample per simulated millisecond.
+    // Raw samples map to 0..3.3 V; the host supplies one sample per simulated millisecond.
     f32SensorConfig stSensorConfig = {0.0F, 3.3F / 4095.0F, 1, 20.0F, 0.001F, 0.0F};
     f32PiConfig     stPiConfig = {0.2F, 1.0F, 0.001F, 0.0F, 0.95F};
     f32SensorState  stSensor;
@@ -54,9 +54,9 @@ CONTROL_STATUS runControlLoopF32(float* pf32FinalDuty)
                 return eStatus;
             }
         }
-        float           f32AdcCode = (float)(2048 + iSample % 500);
+        float           f32RawSample = (float)(2048 + iSample % 500);
         f32SensorOutput stVoltage;
-        eStatus = stepSensorF32(&stSensor, f32AdcCode, &stVoltage);
+        eStatus = stepSensorF32(&stSensor, f32RawSample, &stVoltage);
         if (eStatus != CONTROL_OK)
         {
             return eStatus;

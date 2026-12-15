@@ -139,7 +139,7 @@ configuration and controller overflow after all four candidate LPFs have advance
 Cached-coefficient decoupling is checked independently in the frame tests.
 
 
-## Modulation and timer counts
+## Voltage modulation
 
 `generate_svpwm_reference.py` independently evaluates six-sector active-vector dwells for
 SVPWM and trigonometric cosine/third-harmonic phase values for injection. The 720 fixture
@@ -148,7 +148,3 @@ sector boundaries. Both precision tests compare duties and saturation flags, rec
 line voltages in the linear range, and compare nonzero d/q rotating input with explicit
 inverse-Park composition. Huge/subnormal voltage ratios and the smallest nonzero equal
 input/DC values verify bounded outputs and correct radial-saturation decisions.
-
-Timer tests verify nearest-count rounding, half-count ties, exact zero/unity and UINT32_MAX
-endpoints, all 4097 exactly representable 12-bit duty steps, saturation and invalid-input
-preservation. No PWM register, clock divider, switching edge or device timing is exercised.

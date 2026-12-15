@@ -264,26 +264,6 @@ CONTROL_STATUS convertNtcF32(const f32NtcConfig* pstConfig, float f32Voltage,
     return CONTROL_OK;
 }
 
-CONTROL_STATUS decodeAdc18(uint32_t u32Word, int32_t* pi32Code)
-{
-    if (pi32Code == NULL || u32Word > 262143U)
-    {
-        return CONTROL_INVALID_ARGUMENT;
-    }
-    *pi32Code = u32Word < 131072U ? (int32_t)u32Word : (int32_t)u32Word - 262144;
-    return CONTROL_OK;
-}
-
-CONTROL_STATUS decodeAdc18Serial(uint16_t u16FirstWord, uint16_t u16SecondWord, int32_t* pi32Code)
-{
-    if (u16FirstWord > 1023U || u16SecondWord > 1023U)
-    {
-        return CONTROL_INVALID_ARGUMENT;
-    }
-    uint32_t u32Word = ((uint32_t)u16FirstWord << 10) | u16SecondWord;
-    return decodeAdc18(u32Word >> 2, pi32Code);
-}
-
 #if PELIB_ENABLE_F64
 
 CONTROL_STATUS initSensorF64(f64SensorState* pstState, const f64SensorConfig* pstConfig)
