@@ -308,6 +308,20 @@ CONTROL_STATUS initPiCtrlF32(f32PiCtrlState* pstState, const f32PiCtrlConfig* ps
 CONTROL_STATUS resetPiCtrlF32(f32PiCtrlState* pstState);
 
 /*!
+ * @fn updatePiCtrlLimitsF32
+ * @brief Update integral/output bounds atomically, retaining gains and clamping the current
+ * integral.
+ * @param[in,out] pstState Initialized controller; reset subsequently uses these updated limits.
+ * @param[in] f32IntegralMin Finite inclusive lower integral bound.
+ * @param[in] f32IntegralMax Finite inclusive upper integral bound, at least the lower bound.
+ * @param[in] pstOutput Separate optional-output-limit configuration using the normal controller
+ * contract.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT; failure preserves every field.
+ */
+CONTROL_STATUS updatePiCtrlLimitsF32(f32PiCtrlState* pstState, float f32IntegralMin,
+                                     float f32IntegralMax, const f32CtrlOutputConfig* pstOutput);
+
+/*!
  * @fn seedPiCtrlF32
  * @brief Seed applicable term histories atomically.
  * @param[in,out] pstState Initialized object; all state is preserved on failure.
@@ -745,6 +759,20 @@ CONTROL_STATUS initPiCtrlF64(f64PiCtrlState* pstState, const f64PiCtrlConfig* ps
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
  */
 CONTROL_STATUS resetPiCtrlF64(f64PiCtrlState* pstState);
+
+/*!
+ * @fn updatePiCtrlLimitsF64
+ * @brief Update integral/output bounds atomically, retaining gains and clamping the current
+ * integral.
+ * @param[in,out] pstState Initialized controller; reset subsequently uses these updated limits.
+ * @param[in] f64IntegralMin Finite inclusive lower integral bound.
+ * @param[in] f64IntegralMax Finite inclusive upper integral bound, at least the lower bound.
+ * @param[in] pstOutput Separate optional-output-limit configuration using the normal controller
+ * contract.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT; failure preserves every field.
+ */
+CONTROL_STATUS updatePiCtrlLimitsF64(f64PiCtrlState* pstState, double f64IntegralMin,
+                                     double f64IntegralMax, const f64CtrlOutputConfig* pstOutput);
 
 /*!
  * @fn seedPiCtrlF64

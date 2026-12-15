@@ -500,3 +500,12 @@ and rounding chooses the nearest count with half-count ties upward. Zero and uni
 exactly to zero and period, including UINT32_MAX. The period is an abstract full-scale
 compare count, not a register encoding; counter direction, register offsets and polarity
 belong to the application. Invalid inputs preserve outputs before any integer conversion.
+
+## Runtime PI limits
+
+`updatePiCtrlLimitsF32/F64` atomically replaces integral and final-output limits without
+changing gains, period or integration policy. The current integral is retained inside an
+expanded range and clamped when the range shrinks. Reset uses the updated bounds and
+starts at zero clamped into them. Output limiting remains independently enabled/disabled.
+Converter code uses this public operation when voltage-dependent limits change; application
+code must not modify nested controller state directly.

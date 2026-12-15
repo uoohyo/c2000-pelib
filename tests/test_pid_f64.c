@@ -156,5 +156,35 @@ int main(void)
     TEST_CHECK(initPCtrlF64(&stPCtrl, &stPConfig) == CONTROL_INVALID_ARGUMENT);
     stPdConfig.stOutput.f64OutputMin = 2.0;
     TEST_CHECK(initPdCtrlF64(&stPdCtrl, &stPdConfig) == CONTROL_INVALID_ARGUMENT);
+    f64PiCtrlConfig stLimitsConfig = {
+        {2.0}, {1.0, 0.001, -10.0, 10.0}, {0, NAN, NAN}, CONTROL_INTEGRAL_CONDITIONAL};
+    f64PiCtrlState stLimits;
+    TEST_CHECK(initPiCtrlF64(&stLimits, &stLimitsConfig) == CONTROL_OK);
+    TEST_CHECK(seedPiCtrlF64(&stLimits, 5.0) == CONTROL_OK);
+    f64CtrlOutputConfig stNewOutput = {1, -1.0, 1.0};
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, -2.0, 2.0, &stNewOutput) == CONTROL_OK);
+    TEST_CHECK(stLimits.stI.f64Integral == 2.0);
+    TEST_CHECK(stepPiCtrlF64(&stLimits, 0.0, 1.0, 0.0, &f64Output) == CONTROL_OK &&
+               f64Output == 1.0);
+    stNewOutput = (f64CtrlOutputConfig){0, NAN, NAN};
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, -20.0, 20.0, &stNewOutput) == CONTROL_OK);
+    TEST_CHECK(stepPiCtrlF64(&stLimits, 0.0, 1.0, 0.0, &f64Output) == CONTROL_OK &&
+               f64Output == 2.0);
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, 3.0, 4.0, &stNewOutput) == CONTROL_OK);
+    TEST_CHECK(stLimits.stI.f64Integral == 3.0);
+    TEST_CHECK(resetPiCtrlF64(&stLimits) == CONTROL_OK);
+    TEST_CHECK(stLimits.stI.f64Integral == 3.0);
+    f64PiCtrlState stLimitsSaved;
+    memcpy(&stLimitsSaved, &stLimits, sizeof(stLimits));
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, 4.0, 3.0, &stNewOutput) ==
+               CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, NAN, 3.0, &stNewOutput) ==
+               CONTROL_INVALID_ARGUMENT);
+    stNewOutput = (f64CtrlOutputConfig){1, -1.0, NAN};
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, -2.0, 2.0, &stNewOutput) ==
+               CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(memcmp(&stLimitsSaved, &stLimits, sizeof(stLimits)) == 0);
+    TEST_CHECK(updatePiCtrlLimitsF64(NULL, -2.0, 2.0, &stNewOutput) == CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updatePiCtrlLimitsF64(&stLimits, -2.0, 2.0, NULL) == CONTROL_INVALID_ARGUMENT);
     return EXIT_SUCCESS;
 }

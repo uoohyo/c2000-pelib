@@ -160,5 +160,35 @@ int main(void)
     TEST_CHECK(initPCtrlF32(&stPCtrl, &stPConfig) == CONTROL_INVALID_ARGUMENT);
     stPdConfig.stOutput.f32OutputMin = 2.0F;
     TEST_CHECK(initPdCtrlF32(&stPdCtrl, &stPdConfig) == CONTROL_INVALID_ARGUMENT);
+    f32PiCtrlConfig stLimitsConfig = {
+        {2.0F}, {1.0F, 0.001F, -10.0F, 10.0F}, {0, NAN, NAN}, CONTROL_INTEGRAL_CONDITIONAL};
+    f32PiCtrlState stLimits;
+    TEST_CHECK(initPiCtrlF32(&stLimits, &stLimitsConfig) == CONTROL_OK);
+    TEST_CHECK(seedPiCtrlF32(&stLimits, 5.0F) == CONTROL_OK);
+    f32CtrlOutputConfig stNewOutput = {1, -1.0F, 1.0F};
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, -2.0F, 2.0F, &stNewOutput) == CONTROL_OK);
+    TEST_CHECK(stLimits.stI.f32Integral == 2.0F);
+    TEST_CHECK(stepPiCtrlF32(&stLimits, 0.0F, 1.0F, 0.0F, &f32Output) == CONTROL_OK &&
+               f32Output == 1.0F);
+    stNewOutput = (f32CtrlOutputConfig){0, NAN, NAN};
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, -20.0F, 20.0F, &stNewOutput) == CONTROL_OK);
+    TEST_CHECK(stepPiCtrlF32(&stLimits, 0.0F, 1.0F, 0.0F, &f32Output) == CONTROL_OK &&
+               f32Output == 2.0F);
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, 3.0F, 4.0F, &stNewOutput) == CONTROL_OK);
+    TEST_CHECK(stLimits.stI.f32Integral == 3.0F);
+    TEST_CHECK(resetPiCtrlF32(&stLimits) == CONTROL_OK);
+    TEST_CHECK(stLimits.stI.f32Integral == 3.0F);
+    f32PiCtrlState stLimitsSaved;
+    memcpy(&stLimitsSaved, &stLimits, sizeof(stLimits));
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, 4.0F, 3.0F, &stNewOutput) ==
+               CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, NAN, 3.0F, &stNewOutput) ==
+               CONTROL_INVALID_ARGUMENT);
+    stNewOutput = (f32CtrlOutputConfig){1, -1.0F, NAN};
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, -2.0F, 2.0F, &stNewOutput) ==
+               CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(memcmp(&stLimitsSaved, &stLimits, sizeof(stLimits)) == 0);
+    TEST_CHECK(updatePiCtrlLimitsF32(NULL, -2.0F, 2.0F, &stNewOutput) == CONTROL_INVALID_ARGUMENT);
+    TEST_CHECK(updatePiCtrlLimitsF32(&stLimits, -2.0F, 2.0F, NULL) == CONTROL_INVALID_ARGUMENT);
     return EXIT_SUCCESS;
 }

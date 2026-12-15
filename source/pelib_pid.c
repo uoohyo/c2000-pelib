@@ -422,6 +422,42 @@ CONTROL_STATUS resetPiCtrlF32(f32PiCtrlState* pstState)
     return initPiCtrlF32(pstState, &stConfig);
 }
 
+CONTROL_STATUS updatePiCtrlLimitsF32(f32PiCtrlState* pstState, float f32IntegralMin,
+                                     float f32IntegralMax, const f32CtrlOutputConfig* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    CONTROL_STATUS eStatus = validateCtrlOutputF32(pstOutput);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    float f32Integral;
+    eStatus = limitF32(pstState->stI.f32Integral, f32IntegralMin, f32IntegralMax, &f32Integral);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f32PiCtrlState stCandidate = *pstState;
+    stCandidate.stConfig.stI.f32IntegralMin = f32IntegralMin;
+    stCandidate.stConfig.stI.f32IntegralMax = f32IntegralMax;
+    stCandidate.stConfig.stOutput = *pstOutput;
+    eStatus = initITermF32(&stCandidate.stI, &stCandidate.stConfig.stI);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = seedITermF32(&stCandidate.stI, f32Integral);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
 CONTROL_STATUS seedPiCtrlF32(f32PiCtrlState* pstState, float f32Integral)
 {
     if (pstState == NULL)
@@ -1085,6 +1121,42 @@ CONTROL_STATUS resetPiCtrlF64(f64PiCtrlState* pstState)
     }
     f64PiCtrlConfig stConfig = pstState->stConfig;
     return initPiCtrlF64(pstState, &stConfig);
+}
+
+CONTROL_STATUS updatePiCtrlLimitsF64(f64PiCtrlState* pstState, double f64IntegralMin,
+                                     double f64IntegralMax, const f64CtrlOutputConfig* pstOutput)
+{
+    if (pstState == NULL || pstOutput == NULL)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    CONTROL_STATUS eStatus = validateCtrlOutputF64(pstOutput);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    double f64Integral;
+    eStatus = limitF64(pstState->stI.f64Integral, f64IntegralMin, f64IntegralMax, &f64Integral);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    f64PiCtrlState stCandidate = *pstState;
+    stCandidate.stConfig.stI.f64IntegralMin = f64IntegralMin;
+    stCandidate.stConfig.stI.f64IntegralMax = f64IntegralMax;
+    stCandidate.stConfig.stOutput = *pstOutput;
+    eStatus = initITermF64(&stCandidate.stI, &stCandidate.stConfig.stI);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    eStatus = seedITermF64(&stCandidate.stI, f64Integral);
+    if (eStatus != CONTROL_OK)
+    {
+        return eStatus;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
 }
 
 CONTROL_STATUS seedPiCtrlF64(f64PiCtrlState* pstState, double f64Integral)
