@@ -21,10 +21,11 @@
 typedef struct
 {
     float    f32InputOffset;   ///< Offset in input units.
-    float    f32Scale;         ///< Nonzero output/input scale; negative reverses polarity.
+    float    f32Scale;         ///< Output/input scale; zero selects correction only.
     uint16_t u16FilterEnabled; ///< Zero bypasses filtering; one enables the LPF.
     float    f32CutoffHz;      ///< Positive LPF cutoff below Nyquist; ignored when bypassed.
     float    f32SampleTimeSec; ///< Positive sample interval; ignored when bypassed.
+    float    f32Correction;    ///< Additive correction in output units, applied before filtering.
 } f32SensorConfig;
 
 /*!
@@ -51,7 +52,7 @@ typedef struct
  * @fn initSensorF32
  * @brief Validate conversion and optional LPF settings, then copy and initialize them.
  * @param[out] pstState Object storage, separate from configuration and outputs.
- * @param[in] pstConfig Finite offset and nonzero scale; filter flag must be zero or one.
+ * @param[in] pstConfig Finite offset, scale and correction; filter flag must be zero or one.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR. Failure preserves state.
  */
 CONTROL_STATUS initSensorF32(f32SensorState* pstState, const f32SensorConfig* pstConfig);
@@ -66,12 +67,77 @@ CONTROL_STATUS resetSensorF32(f32SensorState* pstState);
 
 /*!
  * @fn stepSensorF32
- * @brief Compute (input-offset)*scale, then optionally filter the converted value.
+ * @brief Compute (input-offset)*scale+correction, then optionally filter the converted value.
  * @param[in,out] pstState Initialized channel object with serialized access.
  * @param[in] f32Input Finite decoded input; acquisition and sample validity belong to the caller.
  * @param[out] pstOutput Separate output storage; both values and state are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
  */
 CONTROL_STATUS stepSensorF32(f32SensorState* pstState, float f32Input, f32SensorOutput* pstOutput);
+
+#if PELIB_ENABLE_F64
+
+/*!
+ * @struct f64SensorConfig
+ * @brief Channel conversion and optional filtering; no hardware settings.
+ */
+typedef struct
+{
+    double   f64InputOffset;   ///< Offset in input units.
+    double   f64Scale;         ///< Output/input scale; zero selects correction only.
+    uint16_t u16FilterEnabled; ///< Zero bypasses filtering; one enables the LPF.
+    double   f64CutoffHz;      ///< Positive LPF cutoff below Nyquist; ignored when bypassed.
+    double   f64SampleTimeSec; ///< Positive sample interval; ignored when bypassed.
+    double   f64Correction;    ///< Additive correction in output units, applied before filtering.
+} f64SensorConfig;
+
+/*!
+ * @struct f64SensorState
+ * @brief Caller-owned channel object; do not modify or execute its nested filter directly.
+ */
+typedef struct
+{
+    f64SensorConfig stConfig; ///< Owned configuration copy.
+    f64Lpf1State    stFilter; ///< Owned LPF; history starts at zero.
+} f64SensorState;
+
+/*!
+ * @struct f64SensorOutput
+ * @brief Converted and filtered values in the same application-defined physical unit.
+ */
+typedef struct
+{
+    double f64Value;         ///< Converted value before the LPF.
+    double f64FilteredValue; ///< LPF output, or the converted value when bypassed.
+} f64SensorOutput;
+
+/*!
+ * @fn initSensorF64
+ * @brief Validate conversion and optional LPF settings, then copy and initialize them.
+ * @param[out] pstState Object storage, separate from configuration and outputs.
+ * @param[in] pstConfig Finite offset, scale and correction; filter flag must be zero or one.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR. Failure preserves state.
+ */
+CONTROL_STATUS initSensorF64(f64SensorState* pstState, const f64SensorConfig* pstConfig);
+
+/*!
+ * @fn resetSensorF64
+ * @brief Clear LPF history while retaining conversion settings and coefficients.
+ * @param[in,out] pstState Successfully initialized channel object.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetSensorF64(f64SensorState* pstState);
+
+/*!
+ * @fn stepSensorF64
+ * @brief Compute (input-offset)*scale+correction, then optionally filter the converted value.
+ * @param[in,out] pstState Initialized channel object with serialized access.
+ * @param[in] f64Input Finite decoded input; acquisition and sample validity belong to the caller.
+ * @param[out] pstOutput Separate output storage; both values and state are preserved on failure.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSensorF64(f64SensorState* pstState, double f64Input, f64SensorOutput* pstOutput);
+
+#endif // PELIB_ENABLE_F64
 
 #endif // PELIB_SENSOR_H

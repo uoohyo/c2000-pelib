@@ -24,7 +24,7 @@ CONTROL_STATUS runControlLoopF32(float* pf32FinalDuty)
         return CONTROL_INVALID_ARGUMENT;
     }
     // ADC codes map to 0..3.3 V; the host supplies one sample per simulated millisecond.
-    f32SensorConfig stSensorConfig = {0.0F, 3.3F / 4095.0F, 1, 20.0F, 0.001F};
+    f32SensorConfig stSensorConfig = {0.0F, 3.3F / 4095.0F, 1, 20.0F, 0.001F, 0.0F};
     f32PiConfig     stPiConfig = {0.2F, 1.0F, 0.001F, 0.0F, 0.95F};
     f32SensorState  stSensor;
     f32PiState      stPi;

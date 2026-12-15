@@ -62,7 +62,7 @@ If the candidate exceeds the upper limit with a positive increment, or falls bel
 
 ## Sensor and LPF1
 
-Sensor conversion is `(input - inputOffset) * scale`. Offset uses input units; scale uses output units per input unit and may be negative but not zero. The application supplies ADC decoding, calibration, and units. Integers through magnitude `2^24` are exactly representable by binary32; larger ADC values can lose low bits.
+Sensor conversion is `(input - inputOffset) * scale + correction`. Offset uses input units; correction uses output units and is applied before the optional LPF. Scale uses output units per input unit and may have either sign. Zero scale returns correction without evaluating the offset difference. Configurations must explicitly initialize correction, normally to zero. The application supplies acquisition and units. Integers through magnitude `2^24` are exactly representable by binary32; F64 sensor conversion preserves integers through magnitude `2^53`. Larger values can lose low bits. Both precision APIs preserve state and outputs on invalid input or nonfinite conversion/filter results.
 
 `u16FilterEnabled` is exactly zero or one. Bypass ignores cutoff and sample-period fields and returns identical converted and filtered values. Enabled filtering owns the shared LPF1 and applies it after conversion. Both output fields and the nested state are preserved on any failure. Reset preserves conversion settings and clears LPF history. Digital filtering does not replace analog anti-aliasing or validate ADC freshness, clipping, or sensor faults.
 
