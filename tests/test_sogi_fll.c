@@ -12,7 +12,7 @@
 #include <string.h>
 
 // Library
-#include "control/control_sogi_fll.h"
+#include "control/control_filter.h"
 
 // Test support
 #include "test_support.h"

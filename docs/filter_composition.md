@@ -1,8 +1,8 @@
 # Composing independent filters and frequency tracking
 
-SOGI and FLL are independent objects. Applications own their instances and connect numeric signals between them. The current `control/control_filter.h` exposes LPF, biquad, SOGI and FLL through direct declarations and included headers. Individual SOGI/FLL files still exist in the implemented baseline.
+SOGI and FLL are independent objects. Applications own their instances and connect numeric signals between them. All filter types and declarations are in `control/control_filter.h`, and all implementations are in `source/control_filter.c`, including the optional SOGI-FLL composition.
 
-The [target design](remake_design.md) requires all filter declarations and implementations in `control_filter.h/.c`, with the individual files removed. This physical consolidation preserves independent objects and public operations; it does not imply separate object files at link time. The [execution plan](superpowers/plans/2026-12-15-eptlib-numerical-foundations.md) covers migration of callers, tests and build lists. The contracts and results below describe current implemented behavior, not completion of that migration.
+Use the unified header for each primitive or composition. Independent objects do not require separate source files. A static-library consumer may retain the complete filter object unless its toolchain eliminates unused sections; no target code-size reduction is assumed. See the [target design](remake_design.md) for subsequent numerical extensions.
 
 | Object | Inputs | Outputs | Ownership |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Call `stepFllF32` with those two values. A positive error product reduces the es
 
 Apply the successful frequency result using `updateSogiFrequencyF32`. This changes coefficients and center frequency without clearing any input/output histories. Current outputs use current coefficients; the updated frequency affects the next sample. `initSogiF32` changes configuration and clears histories, so it is not the per-sample retuning operation.
 
-Applications can call these public APIs directly. [control_sogi_fll.c](../source/control_sogi_fll.c) provides a ready-made single-channel transaction using the same independent APIs. Its frequency integrator is an `f32FllState`; it contains no separate FLL algorithm.
+Applications can call these public APIs directly. [control_filter.c](../source/control_filter.c) provides a ready-made single-channel transaction using the same independent APIs. Its frequency integrator is an `f32FllState`; it contains no separate FLL algorithm.
 
 ## Two-axis DSOGI-FLL composition
 

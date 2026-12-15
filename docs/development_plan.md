@@ -15,7 +15,7 @@ These repository documents are the current planning authority. The original EPT 
 
 ## Milestones
 
-Version labels are implementation milestones, not published tags or release dates. All stages below are planned; only the subset above is implemented.
+Version labels are implementation milestones, not published tags or release dates. All stages below remain incomplete. Physical filter consolidation is complete; numerical restoration beyond the subset above is still planned.
 
 | Milestone | Required scope | Exit condition |
 | --- | --- | --- |

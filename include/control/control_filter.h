@@ -8,10 +8,11 @@
 #ifndef CONTROL_FILTER_H
 #define CONTROL_FILTER_H
 
+// Standard library
+#include <stdint.h>
+
 // Library
 #include "control_status.h"
-#include "control_sogi.h"
-#include "control_fll.h"
 
 /*!
  * @struct f32Lpf1State
@@ -138,5 +139,208 @@ CONTROL_STATUS resetBiquadF32(f32BiquadState* pstState);
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
  */
 CONTROL_STATUS stepBiquadF32(f32BiquadState* pstState, float f32Input, float* pf32Output);
+
+/*!
+ * @struct f32SogiConfig
+ * @brief Fixed SOGI frequency, damping gain, and sample period.
+ */
+typedef struct
+{
+    float f32FrequencyHz;   ///< Positive center frequency below Nyquist.
+    float f32GainK;         ///< Positive dimensionless damping gain.
+    float f32SampleTimeSec; ///< Positive sample period in seconds.
+} f32SogiConfig;
+
+/*!
+ * @struct f32SogiState
+ * @brief Owned configuration, shared input history, and separate output histories.
+ */
+typedef struct
+{
+    f32SogiConfig stConfig;       ///< Configuration copy; do not modify directly.
+    float         f32B0;          ///< In-phase numerator: b0, zero, -b0.
+    float         f32Q0;          ///< Quadrature numerator: q0, 2*q0, q0.
+    float         f32A1;          ///< First normalized denominator coefficient.
+    float         f32A2;          ///< Second normalized denominator coefficient.
+    float         f32Input1;      ///< Previous input.
+    float         f32Input2;      ///< Second-previous input.
+    float         f32InPhase1;    ///< Previous in-phase output.
+    float         f32InPhase2;    ///< Second-previous in-phase output.
+    float         f32Quadrature1; ///< Previous quadrature output.
+    float         f32Quadrature2; ///< Second-previous quadrature output.
+} f32SogiState;
+
+/*!
+ * @struct f32SogiOutput
+ * @brief Signal pair in input units; quadrature lags in-phase by 90 degrees at center.
+ */
+typedef struct
+{
+    float f32InPhase;    ///< Band-pass output; zero steady-state DC gain.
+    float f32Quadrature; ///< Quadrature output; steady-state DC gain is k.
+} f32SogiOutput;
+
+/*!
+ * @fn initSogiF32
+ * @brief Copy configuration, design stable rounded coefficients, and clear histories.
+ * @param[out] pstState Caller-owned state, separate from configuration and output.
+ * @param[in] pstConfig Finite positive frequency, gain, and sample period; frequency below Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR. Failure preserves state.
+ */
+CONTROL_STATUS initSogiF32(f32SogiState* pstState, const f32SogiConfig* pstConfig);
+
+/*!
+ * @fn resetSogiF32
+ * @brief Clear input and both output histories while preserving configuration and coefficients.
+ * @param[in,out] pstState Successfully initialized object.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetSogiF32(f32SogiState* pstState);
+
+/*!
+ * @fn stepSogiF32
+ * @brief Calculate and commit both outputs together; failures preserve state and output.
+ * @param[in,out] pstState Initialized object with serialized access and no direct field
+ * modification.
+ * @param[in] f32Input Finite input sample.
+ * @param[out] pstOutput Signal pair, separate from state storage.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSogiF32(f32SogiState* pstState, float f32Input, f32SogiOutput* pstOutput);
+
+/*!
+ * @fn updateSogiFrequencyF32
+ * @brief Update center frequency and coefficients without clearing sample histories.
+ * @param[in,out] pstState Initialized state with serialized access; all histories remain unchanged.
+ * @param[in] f32FrequencyHz Finite positive center frequency below Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS updateSogiFrequencyF32(f32SogiState* pstState, float f32FrequencyHz);
+
+/*! @struct f32FllConfig
+ * @brief Frequency bounds and non-normalized adaptation; no filter ownership.
+ */
+typedef struct
+{
+    float f32InitialFrequencyHz; ///< Initial estimate within the limits.
+    float f32MinFrequencyHz;     ///< Positive minimum estimate.
+    float f32MaxFrequencyHz;     ///< Maximum estimate below Nyquist.
+    float f32Gamma;              ///< Positive adaptation gain in rad/s^2/pu^2.
+    float f32SampleTimeSec;      ///< Positive detector sample period in seconds.
+    float f32MinAmplitudePu;     ///< Positive amplitude threshold in the detector's scaling.
+} f32FllConfig;
+
+/*! @struct f32FllState
+ * @brief Independent frequency integrator; update through the public API only.
+ */
+typedef struct
+{
+    f32FllConfig stConfig;                ///< Owned configuration copy.
+    float        f32OmegaRadSec;          ///< Bounded angular-frequency state in rad/s.
+    float        f32EstimatedFrequencyHz; ///< Last estimate, retained exactly during low signal.
+} f32FllState;
+
+/*! @struct f32FllOutput
+ * @brief Frequency result with no signal-filter or phase-estimator state.
+ */
+typedef struct
+{
+    float    f32EstimatedFrequencyHz; ///< Frequency for the next detector sample.
+    uint16_t u16AdaptationEnabled;    ///< One when the signal threshold permits adaptation.
+} f32FllOutput;
+
+/*!
+ * @fn initFllF32
+ * @brief Copy validated settings and initialize the angular-frequency integrator.
+ * @param[out] pstState Caller-owned state, separate from configuration and output.
+ * @param[in] pstConfig Finite positive settings, min <= initial <= max < Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS initFllF32(f32FllState* pstState, const f32FllConfig* pstConfig);
+
+/*!
+ * @fn resetFllF32
+ * @brief Restore the configured initial frequency without touching external filters.
+ * @param[in,out] pstState Successfully initialized state.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetFllF32(f32FllState* pstState);
+
+/*!
+ * @fn stepFllF32
+ * @brief Integrate -gamma*errorProduct*Ts when signal power reaches the threshold.
+ * @param[in,out] pstState Initialized state with serialized access and no direct field changes.
+ * @param[in] f32ErrorProductPu2 Finite detector error in pu^2; positive decreases frequency.
+ * @param[in] f32SignalPowerPu2 Finite nonnegative detector signal power in pu^2.
+ * @param[out] pstOutput Separate output storage; failures preserve state and output.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * For lagging SOGI quadrature use (input-inPhase)*quadrature and inPhase^2+quadrature^2.
+ * Multiple axes may supply weighted sums using the same weights for both inputs.
+ * This function does not execute, retune, or reset a signal filter.
+ */
+CONTROL_STATUS stepFllF32(f32FllState* pstState, float f32ErrorProductPu2, float f32SignalPowerPu2,
+                          f32FllOutput* pstOutput);
+
+/*! @struct f32SogiFllConfig
+ * @brief Frequency range and non-normalized adaptation settings; all values finite.
+ */
+typedef struct
+{
+    float f32InitialFrequencyHz; ///< Initial frequency within the inclusive limits.
+    float f32MinFrequencyHz;     ///< Positive minimum frequency.
+    float f32MaxFrequencyHz;     ///< Maximum frequency below Nyquist.
+    float f32GainK;              ///< Positive SOGI damping gain.
+    float f32Gamma;              ///< Positive adaptation gain in rad/s^2/pu^2.
+    float f32SampleTimeSec;      ///< Positive sample period in seconds.
+    float f32MinAmplitudePu;     ///< Positive filtered amplitude threshold for adaptation.
+} f32SogiFllConfig;
+
+/*! @struct f32SogiFllState
+ * @brief Owned configuration, SOGI histories, and clamped angular frequency.
+ */
+typedef struct
+{
+    f32SogiFllConfig stConfig; ///< Configuration copy; do not modify directly.
+    f32SogiState     stSogi;   ///< Signal filter with coefficients for the next sample.
+    f32FllState      stFll;    ///< Owned instance of the independent frequency integrator.
+} f32SogiFllState;
+
+/*! @struct f32SogiFllOutput
+ * @brief Current signal pair and frequency selected for the next sample.
+ */
+typedef struct
+{
+    f32SogiOutput stSignal;                ///< Current in-phase and quadrature signals in pu.
+    float         f32EstimatedFrequencyHz; ///< Limited estimate; not a lock indication.
+    uint16_t      u16AdaptationEnabled; ///< One if adaptation ran, zero if amplitude was too low.
+} f32SogiFllOutput;
+
+/*!
+ * @fn initSogiFllF32
+ * @brief Copy settings, initialize frequency, and clear all signal histories.
+ * @param[out] pstState Caller-owned state, separate from configuration and output.
+ * @param[in] pstConfig Positive settings with min <= initial <= max < Nyquist.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS initSogiFllF32(f32SogiFllState* pstState, const f32SogiFllConfig* pstConfig);
+
+/*!
+ * @fn resetSogiFllF32
+ * @brief Clear histories and restore the configured initial frequency.
+ * @param[in,out] pstState Successfully initialized state.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves state.
+ */
+CONTROL_STATUS resetSogiFllF32(f32SogiFllState* pstState);
+
+/*!
+ * @fn stepSogiFllF32
+ * @brief Process a pu sample and adapt the next frequency; failures preserve state and output.
+ * @param[in,out] pstState Initialized state; serialize access and do not modify fields.
+ * @param[in] f32InputPu Finite input normalized by the application's reference amplitude.
+ * @param[out] pstOutput Current signals and next frequency, separate from state storage.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
+                              f32SogiFllOutput* pstOutput);
 
 #endif // CONTROL_FILTER_H
