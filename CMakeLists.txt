@@ -6,7 +6,10 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(pelib STATIC source/control_limit.c)
+add_library(pelib STATIC
+    source/control_limit.c
+    source/control_filter.c
+)
 add_library(pelib::pelib ALIAS pelib)
 target_include_directories(pelib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(pelib PUBLIC c_std_11)
@@ -21,16 +24,22 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-    foreach(header IN ITEMS control_status control_limit)
+    foreach(header IN ITEMS control_status control_limit control_filter)
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c"
             "#include \"control/${header}.h\"\n#include \"control/${header}.h\"\n")
         add_library(${header}_header OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c")
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()
 
-    add_executable(test_limit tests/test_limit.c)
-    target_link_libraries(test_limit PRIVATE pelib::pelib)
-    add_test(NAME limit COMMAND test_limit)
+    set(CONTROL_TESTS limit lpf1)
+    foreach(module IN LISTS CONTROL_TESTS)
+        add_executable(test_${module} tests/test_${module}.c)
+        target_link_libraries(test_${module} PRIVATE pelib::pelib)
+        add_test(NAME ${module} COMMAND test_${module})
+        if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(test_${module} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        endif()
+    endforeach()
 
     add_executable(test_headers tests/test_headers.c)
     target_link_libraries(test_headers PRIVATE pelib::pelib)
@@ -40,7 +49,7 @@ if(BUILD_TESTING)
     add_executable(test_support_ndebug tests/test_support.c)
     target_compile_definitions(test_support_ndebug PRIVATE NDEBUG)
 
-    foreach(target IN ITEMS test_headers test_support test_support_ndebug test_limit)
+    foreach(target IN ITEMS test_headers test_support test_support_ndebug)
         if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
             if(NOT WIN32)
