@@ -1,0 +1,4 @@
+digraph pid {
+e [label="error"]; p [label="P"]; i [label="I (bounded)"]; di [label="derivative input"]; d [label="D + optional LPF"]; sum [label="Σ",shape=circle]; gain [label="gain"]; add [label="+",shape=circle]; c [label="correction"]; lim [label="Output limits / bypass"]; y [label="output"]; policy [label="Integral policy\nclamp / conditional integration"];
+ e -> p -> sum; e -> i -> sum; di -> d -> sum; sum -> gain -> add -> lim -> y; c -> add; lim -> policy [style=dashed]; gain -> policy [style=dashed]; policy -> i [style=dashed,label="accept / restore I"];
+}

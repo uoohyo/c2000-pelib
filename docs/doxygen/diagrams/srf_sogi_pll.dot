@@ -1,0 +1,3 @@
+digraph srf_sogi_pll {
+x [label="single-phase x"]; sogi [label="SOGI"]; ab [label="α, β"]; park [label="Park using entry θ"]; det [label="q / magnitude\namplitude gate"]; pll [label="Basic PLL / hold"]; out [label="next θ, frequency"]; x -> sogi -> ab; ab -> park -> det -> pll -> out; ab -> det [label="magnitude"]; out -> park [style=dashed,label="next sample"]; out -> sogi [style=dashed,label="retune if tracking"];
+}

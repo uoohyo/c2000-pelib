@@ -1,0 +1,6 @@
+digraph sensor {
+raw [label="raw"]; offset [label="offset"]; sub [label="+ / −",shape=circle]; gain [label="gain"]; add [label="+",shape=circle]; corr [label="correction"]; converted [label="converted"]; filt [label="LPF1 / bypass"]; out [label="filtered"];
+ raw -> sub; offset -> sub [label="−"]; sub -> gain -> add -> converted -> filt -> out; corr -> add;
+ cal [label="Offset calibration\nbilinear LPF1 + sample count"]; raw -> cal; cal -> offset [style=dashed,label="explicit setSensorOffset"];
+ v [label="divider voltage"]; r [label="R = Rs × V / (Vs − V)"]; t [label="Beta model\n1/T = 1/T0 + ln(R/R0)/B"]; c [label="°C = T − 273.15"]; v -> r -> t -> c;
+}

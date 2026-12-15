@@ -1,0 +1,4 @@
+digraph util {
+x [label="x"]; m [label="Affine map\ny0 + (x-x0)(y1-y0)/(x1-x0)"]; y [label="y"]; x -> m -> y;
+ q [label="Quantize\nclamp + truncate toward zero"]; x -> q; out [label="unsigned code"]; q -> out;
+}

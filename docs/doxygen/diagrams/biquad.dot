@@ -1,0 +1,6 @@
+digraph biquad {
+x [label="x[n]"]; b0 [label="b0"]; z1 [label="z⁻¹"]; z2 [label="z⁻¹"]; b1 [label="b1"]; b2 [label="b2"]; sum [label="Σ",shape=circle]; y [label="y[n]"]; yz1 [label="z⁻¹"]; yz2 [label="z⁻¹"]; a1 [label="−a1"]; a2 [label="−a2"];
+ x -> b0 -> sum -> y; x -> z1 -> z2; z1 -> b1 -> sum; z2 -> b2 -> sum;
+ y -> yz1 -> yz2; yz1 -> a1 -> sum; yz2 -> a2 -> sum;
+ design [label="LPF2 / HPF2 / BPF2 / Notch2 / APF2\nBand edges / custom coefficients",fillcolor="#fff6df"]; design -> b0 [style=dashed,label="design / update"];
+}

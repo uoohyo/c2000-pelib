@@ -1,0 +1,5 @@
+digraph first_order {
+x [label="x[n]"]; b0 [label="b0"]; z [label="z⁻¹"]; b1 [label="b1"]; sum [label="Σ",shape=circle]; y [label="y[n]"]; zy [label="z⁻¹"]; a1 [label="−a1"];
+ x -> b0 -> sum -> y; x -> z -> b1 -> sum; y -> zy -> a1 -> sum;
+ design [label="Bilinear LPF1 / HPF1 / APF1\nprewarped cutoff",fillcolor="#fff6df"]; design -> b0 [style=dashed,label="coefficients"];
+}

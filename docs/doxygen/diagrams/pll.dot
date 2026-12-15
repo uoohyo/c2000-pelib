@@ -1,0 +1,4 @@
+digraph pll {
+e [label="detector error"]; pi [label="PI controller"]; lpf [label="LPF1"]; hz [label="1 / 2π"]; sum [label="+",shape=circle]; f0 [label="nominal Hz"]; lim [label="Frequency limits"]; f [label="frequency Hz"]; integ [label="θnext = wrap(θ + 2πfTs)"]; theta [label="next-sample θ"];
+ e -> pi -> lpf -> hz -> sum -> lim -> f -> integ -> theta; f0 -> sum;
+}

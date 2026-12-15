@@ -1,0 +1,4 @@
+digraph fll {
+e [label="errorProduct (pu²)"]; g [label="−gamma × Ts"]; sum [label="+",shape=circle]; lim [label="Clamp ω\n2πfmin .. 2πfmax"]; gate [label="Update / hold",shape=diamond]; power [label="signalPower ≥ minAmplitude²"]; z [label="z⁻¹\ninitial ω = 2πf0"]; out [label="f = ω / 2π (Hz)"];
+ e -> g -> sum -> lim -> gate -> out; gate -> z; z -> sum; z -> gate [label="hold"]; power -> gate [style=dashed];
+}

@@ -1,0 +1,4 @@
+digraph dsrf_pll {
+ab [label="α, β"]; park [label="Park +θ / −θ"]; dec [label="Cross-decouple ±2θ"]; lp [label="Four LPF1 states\n+d, +q, −d, −q"]; prev [label="Previous filtered frames\nz⁻¹"]; det [label="Decoupled +q / filtered +magnitude\ninput & positive amplitude gate"]; pll [label="Basic PLL / hold"]; out [label="next θ, frequency"];
+ ab -> park -> dec -> lp; lp -> prev -> dec [label="opposite sequence"]; dec -> det [label="+q"]; lp -> det [label="magnitude"]; ab -> det [label="input magnitude"]; det -> pll -> out; out -> park [style=dashed,label="next sample"]; out -> dec [style=dashed,label="next sample θ"];
+}

@@ -1,0 +1,4 @@
+digraph sogi_fll {
+x [label="x (pu)"]; s [label="SOGI"]; detector [label="(x − d)q\nd² + q²"]; f [label="Independent FLL"]; out [label="d, q, frequency"]; x -> s; x -> detector; s -> detector [label="d, q"]; detector -> f; s -> out; f -> out;
+ retune [label="Update coefficients\nfor next sample"]; f -> retune -> s [style=dashed];
+}

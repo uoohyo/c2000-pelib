@@ -1,0 +1,4 @@
+digraph frame {
+line [label="line voltages"]; abc [label="a, b, c"]; stat [label="α, β, zero"]; dq [label="d, q, zero"]; neg [label="negative-frame d, q"]; angle [label="θ / sinθ, cosθ"]; norm [label="Magnitude / normalization"]; phase [label="θnext = wrap(θ + ωTs)\ncompensation / half-range fold"];
+ line -> abc [label="zero-common-mode reconstruction"]; abc -> line [label="phaseToLine"]; abc -> stat [label="Clarke"]; stat -> abc [label="inverse Clarke"]; stat -> dq [label="Park"]; dq -> stat [label="inverse Park"]; stat -> neg [label="negative Park"]; neg -> stat [label="inverse negative Park"]; angle -> dq [style=dashed]; angle -> neg [style=dashed]; stat -> norm; dq -> norm; angle -> phase;
+}

@@ -1,0 +1,4 @@
+digraph svpwm {
+dq [label="d, q, θ"]; ip [label="Inverse Park"]; ab [label="α, β voltage"]; ic [label="Scale safely\nInverse Clarke"]; cm [label="SVPWM common mode\n−(max phase + min phase)/2"]; th [label="Third-harmonic common mode"]; scale [label="DC-link normalization\none radial saturation scale"]; duty [label="0.5 + scaled phase\nclamp to [0,1]"]; out [label="A, B, C duties\nsaturation flag"];
+ dq -> ip -> ab -> ic; ic -> cm -> scale; ic -> th -> scale; dc [label="DC-link voltage"]; dc -> scale; scale -> duty -> out;
+}

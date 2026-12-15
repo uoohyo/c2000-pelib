@@ -1,0 +1,5 @@
+digraph sogi {
+x [label="x"]; d [label="D(z) = b0(1 − z⁻²) / A(z)"]; q [label="Q(z) = q0(1 + 2z⁻¹ + z⁻²) / A(z)"]; outd [label="inPhase"]; outq [label="quadrature\n90° lag at center"];
+ x -> d -> outd; x -> q -> outq;
+ freq [label="frequency, damping, Ts\nA(z) = 1 + a1z⁻¹ + a2z⁻²",fillcolor="#fff6df"]; freq -> d [style=dashed]; freq -> q [style=dashed];
+}

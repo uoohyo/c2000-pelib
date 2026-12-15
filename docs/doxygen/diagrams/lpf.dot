@@ -1,0 +1,4 @@
+digraph lpf {
+x [label="x[n]"]; sub [label="+ / −",shape=circle]; a [label="α = 1 − exp(−2πfcTs)"]; sum [label="+",shape=circle]; y [label="y[n]"]; z [label="z⁻¹"];
+ x -> sub -> a -> sum -> y -> z; z -> sub [label="−"]; z -> sum;
+}

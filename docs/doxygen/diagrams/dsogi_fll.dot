@@ -1,0 +1,4 @@
+digraph dsogi_fll {
+a [label="α (pu)"]; b [label="β (pu)"]; sa [label="SOGI α"]; sb [label="SOGI β"]; seq [label="Sequence extraction\nα+ = (dα − qβ)/2\nβ+ = (qα + dβ)/2\nα− = (dα + qβ)/2\nβ− = (dβ − qα)/2"]; det [label="Mean axis detector\ne = ((α−dα)qα + (β−dβ)qβ)/2\np = (dα²+qα²+dβ²+qβ²)/2"]; f [label="One independent FLL"]; next [label="Retune both SOGIs\nfor next sample"];
+ a -> sa; b -> sb; sa -> seq; sb -> seq; a -> det; b -> det; sa -> det; sb -> det; det -> f -> next; next -> sa [style=dashed]; next -> sb [style=dashed];
+}

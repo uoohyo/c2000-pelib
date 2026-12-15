@@ -1,0 +1,4 @@
+digraph limit {
+x [label="x"]; lim [label="Saturation\nmin(max(x, lower), upper)"]; y [label="y"]; x -> lim -> y;
+ wrap [label="Periodic wrap\n[lower, upper)"]; x -> wrap; angle [label="wrapped value"]; wrap -> angle;
+}

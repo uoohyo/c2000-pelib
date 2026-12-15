@@ -1,0 +1,8 @@
+digraph pi {
+ e [label="error"]; p [label="Kp × error"]; delta [label="ΔI = Ki × Ts × error"];
+ candidate [label="Icandidate = Iprevious + ΔI"]; policy [label="Reject ΔI if P + Icandidate\nexceeds a bound and ΔI pushes outward",shape=diamond];
+ sum [label="P + accepted I"]; limit [label="Clamp to output bounds"]; y [label="output"];
+ state [label="z⁻¹\nintegral history"];
+ e -> p -> policy; e -> delta -> candidate -> policy; state -> candidate;
+ policy -> sum [label="accepted I"]; p -> sum; policy -> state; sum -> limit -> y;
+}

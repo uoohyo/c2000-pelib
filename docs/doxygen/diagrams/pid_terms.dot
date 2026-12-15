@@ -1,0 +1,3 @@
+digraph pid_terms {
+e [label="error"]; p [label="P: Kp × error"]; i [label="I: clamp(Iprev + Ki × Ts × error)"]; ep [label="derivative input"]; d [label="D: Kd × (input − previous) / Ts"]; f [label="LPF1 / bypass"]; e -> p; e -> i; ep -> d -> f;
+}

@@ -1,0 +1,4 @@
+digraph ramp {
+x [label="target"]; sum [label="+ / −", shape=circle]; slew [label="Clamp difference\n± selected rate × Ts"]; add [label="+",shape=circle]; y [label="y[n]"]; z [label="z⁻¹"];
+ x -> sum; sum -> slew -> add -> y -> z; z -> sum [label="−"]; z -> add;
+}
