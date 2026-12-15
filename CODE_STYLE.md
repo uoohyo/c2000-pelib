@@ -2,7 +2,7 @@
 
 These rules apply to C implementations, public headers, tests, and examples in this repository. This document is the source of truth for code presentation; `.clang-format` implements the mechanically checkable rules. Algorithms and object behavior follow the [numerical contracts](docs/numerical_contract.md).
 
-Repository documentation, including the README, design documents, development guides, and code comments, must be written in English.
+Repository documentation, including the README, design documents, development guides, and code comments, must be written in English. The Korean Doxygen introduction and translation catalog under `docs/doxygen/` provide the requested Korean API edition; source comments remain English.
 
 ## Formatting and declarations
 

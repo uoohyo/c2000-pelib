@@ -18,8 +18,9 @@ FORBIDDEN = re.compile(
     r'\b(?:malloc|calloc|realloc|free|aligned_alloc|printf|fprintf|sprintf|snprintf|'
     r'puts|putchar|fopen|fclose|fread|fwrite|exit|abort|system|sleep|usleep|'
     r'clock|time|main|pthread_\w+|thrd_\w+|mtx_\w+|cnd_\w+|'
-    r'ADC_\w+|EPWM_\w+|GPIO_\w+|SysCtl_\w+|Interrupt_\w+|'
-    r'HWREG\w*|__\w+)\s*\(|\b\w+Regs\b|\b__interrupt\b'
+    r'(?:ADC|EPWM|GPIO|CAN|SPI|I2C)_\w+|SysCtl_\w+|Interrupt_\w+|'
+    r'HWREG\w*|__\w+)\s*\(|\b\w+Regs\b|\b__interrupt\b|'
+    r'\b(?:EALLOW|EDIS|float32|float64|(?:Uint|int)(?:8|16|32|64)|PINT|\w+_REGS)\b'
 )
 
 

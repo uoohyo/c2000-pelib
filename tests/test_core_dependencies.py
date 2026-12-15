@@ -28,14 +28,16 @@ class CoreDependencyTests(unittest.TestCase):
     def test_rejects_platform_and_runtime_calls(self):
         for call in ["malloc(4)", "free(p)", "printf(\"x\")", "sleep(1)",
                      "__sin(1)", "__divf32(1, 2)", "ADC_readResult(1, 0)",
-                     "EPWM_setCounterCompareValue(1, 2, 3)"]:
+                     "EPWM_setCounterCompareValue(1, 2, 3)", "CAN_sendMessage(1, 2, 8, p)",
+                     "SPI_readDataBlockingNonFIFO(1)", "I2C_putData(1, 2)"]:
             with self.subTest(call=call):
                 self.assertTrue(SCANNER.find_violations(call))
 
     def test_rejects_register_access_and_entrypoints(self):
         for code in ["EPwm1Regs.TBPRD = 1;", "AdcaResultRegs.ADCRESULT0;",
                      "HWREG(0x1234) = 1;", "int main(void) {}",
-                     "__interrupt void isrAdc(void) {}"]:
+                     "__interrupt void isrAdc(void) {}", "EALLOW;", "EDIS;",
+                     "Uint16 u16Value;", "float32 f32Value;", "int16 i16Value;"]:
             with self.subTest(code=code):
                 self.assertTrue(SCANNER.find_violations(code))
 

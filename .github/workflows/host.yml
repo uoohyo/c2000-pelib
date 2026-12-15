@@ -1,4 +1,4 @@
-name: Host checks
+name: Build, test and publish
 
 on:
   push:
@@ -10,14 +10,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: delivery-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        compiler: [gcc, clang]
-        build_type: [Debug, Release]
+        include:
+          - {name: gcc-debug, compiler: gcc, build_type: Debug, f64: 'ON', flags: ''}
+          - {name: gcc-release, compiler: gcc, build_type: Release, f64: 'ON', flags: ''}
+          - {name: clang-debug, compiler: clang, build_type: Debug, f64: 'ON', flags: ''}
+          - {name: clang-release, compiler: clang, build_type: Release, f64: 'ON', flags: ''}
+          - {name: clang-f32, compiler: clang, build_type: Release, f64: 'OFF', flags: ''}
+          - {name: clang-sanitize, compiler: clang, build_type: Debug, f64: 'ON', flags: '-fsanitize=address,undefined -fno-omit-frame-pointer'}
     steps:
       - uses: actions/checkout@v6
       - name: Configure
@@ -25,11 +34,46 @@ jobs:
           cmake -S . -B build/host
           -DCMAKE_C_COMPILER=${{ matrix.compiler }}
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DPELIB_ENABLE_F64=${{ matrix.f64 }}
+          -DCMAKE_C_FLAGS="${{ matrix.flags }}"
           -DBUILD_TESTING=ON
       - name: Build
         run: cmake --build build/host --parallel
       - name: Test
-        run: ctest --test-dir build/host --output-on-failure
+        run: ctest --test-dir build/host --output-on-failure --output-junit junit.xml
+      - name: Collect test evidence
+        run: >-
+          python3 tools/collect_results.py build/host
+          --name '${{ matrix.name }}' --revision "$GITHUB_SHA"
+          --output 'build/results/${{ matrix.name }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: host-${{ matrix.name }}
+          path: |
+            build/results/
+            build/host/junit.xml
+            build/host/Testing/Temporary/LastTest.log
+          if-no-files-found: error
+
+  ccs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and link twelve CCS 21.1 configurations
+        run: |
+          mkdir -p build/ccs
+          docker run --rm -e COMPONENTS=PF_C28 -e DELIVERY_REVISION="$GITHUB_SHA" \
+            -v "$GITHUB_WORKSPACE:/project" uoohyo/ccstudio-ide:21.1.0.00012@sha256:6eef6fe6634742c57a86e904dc8fd1c853a0676748f6e3ae90c8271311aa76c4 \
+            bash -c 'set -e; command -v python3 >/dev/null || { apt-get update -qq; apt-get install -y python3; }; cd /project; python3 tools/check_ccs.py --ccs-root /opt/ti/ccs --output build/ccs --revision "$DELIVERY_REVISION"' \
+            2>&1 | tee build/ccs/container.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ccs
+          path: build/ccs/
+          if-no-files-found: error
 
   style:
     runs-on: ubuntu-24.04
@@ -43,3 +87,45 @@ jobs:
         run: |
           cmake -S . -B build/style -DBUILD_TESTING=OFF
           cmake --build build/style --target format-check
+
+  documentation:
+    needs: [test, style, ccs]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Doxygen
+        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y doxygen
+      - uses: actions/download-artifact@v4
+        with:
+          path: build/reports
+      - name: Build and verify both languages
+        run: >-
+          python3 tools/build_docs.py --reports build/reports
+          --output build/site --revision "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pelib-delivery
+          path: |
+            build/site/pelib-package.zip
+            build/site/pelib-docs.zip
+            build/site/SHA256SUMS
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: build/site
+
+  deploy:
+    needs: documentation
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment
