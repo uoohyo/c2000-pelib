@@ -162,3 +162,23 @@ beta  = d*sin(theta) + q*cos(theta)
 ```
 
 Zero sequence passes through unchanged. Inputs and angle must be finite; output storage is separate from input storage. A nonfinite intermediate result preserves the entire output and returns a numeric error. Large finite angles depend on the platform math library's argument reduction; validation covers the documented bounded-angle cases.
+
+## Bilinear first-order and all-pass filters
+
+`initLowpassFirstOrderF32`, `initHighpassFirstOrderF32` and `initAllpassFirstOrderF32`
+use a separate first-order state. They do not change the exponential `initLpf1F32` contract.
+For `t = tan(pi*fc*Ts)`, the denominator is `1+a1*z^-1`, with `a1=(t-1)/(t+1)`.
+The numerator is `[t/(1+t), t/(1+t)]` for LPF, `[1/(1+t), -1/(1+t)]` for HPF,
+and `[a1, 1]` for APF. Processing subtracts `a1*y[n-1]`.
+
+Cutoff and sample period must be finite and positive, with cutoff below Nyquist.
+Stored coefficients must be finite and `abs(a1)<1`; unrepresentable stable poles return a
+numeric error. Initialization/reset clears histories. `seedFirstOrderF32` sets finite previous
+input/output values without changing coefficients. Failed initialization, seeding or processing
+preserves the complete state and output.
+
+`initAllpassBiquadF32` uses the shared biquad denominator and numerator `[a2,a1,1]`.
+Both APFs have unit magnitude and frequency-dependent phase. Quarter-sample-rate APF1 is a
+one-sample delay; APF2 at that frequency with Q=0.5 is a two-sample delay. Independent
+analog-response tests cover DC, cutoff, intermediate frequencies and Nyquist, checking signed
+sample outputs after settling with a 5e-6 absolute F32 budget.

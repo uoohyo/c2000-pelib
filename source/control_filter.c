@@ -61,6 +61,105 @@ CONTROL_STATUS stepLpf1F32(f32Lpf1State* pstState, float f32Input, float* pf32Ou
     return CONTROL_OK;
 }
 
+/*! @enum FIRST_ORDER_KIND
+ * @brief First-order bilinear numerator selection.
+ */
+typedef enum
+{
+    FIRST_ORDER_LOWPASS,
+    FIRST_ORDER_HIGHPASS,
+    FIRST_ORDER_ALLPASS
+} FIRST_ORDER_KIND;
+
+static CONTROL_STATUS initFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                        float f32SampleTimeSec, FIRST_ORDER_KIND eKind)
+{
+    if (pstState == NULL || !isfinite(f32CutoffHz) || !isfinite(f32SampleTimeSec) ||
+        f32CutoffHz <= 0.0F || f32SampleTimeSec <= 0.0F ||
+        (double)f32CutoffHz * f32SampleTimeSec >= 0.5)
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    double             f64Tangent = tan(3.141592653589793 * (double)f32CutoffHz * f32SampleTimeSec);
+    double             f64Denominator = 1.0 + f64Tangent;
+    f32FirstOrderState stCandidate = {0};
+    stCandidate.f32A1 = (float)((f64Tangent - 1.0) / f64Denominator);
+    if (eKind == FIRST_ORDER_LOWPASS)
+    {
+        stCandidate.f32B0 = (float)(f64Tangent / f64Denominator);
+        stCandidate.f32B1 = stCandidate.f32B0;
+    }
+    else if (eKind == FIRST_ORDER_HIGHPASS)
+    {
+        stCandidate.f32B0 = (float)(1.0 / f64Denominator);
+        stCandidate.f32B1 = -stCandidate.f32B0;
+    }
+    else
+    {
+        stCandidate.f32B0 = stCandidate.f32A1;
+        stCandidate.f32B1 = 1.0F;
+    }
+    if (!isfinite(stCandidate.f32A1) || fabsf(stCandidate.f32A1) >= 1.0F ||
+        !isfinite(stCandidate.f32B0) || !isfinite(stCandidate.f32B1))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    *pstState = stCandidate;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS initLowpassFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                        float f32SampleTimeSec)
+{
+    return initFirstOrderF32(pstState, f32CutoffHz, f32SampleTimeSec, FIRST_ORDER_LOWPASS);
+}
+
+CONTROL_STATUS initHighpassFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                         float f32SampleTimeSec)
+{
+    return initFirstOrderF32(pstState, f32CutoffHz, f32SampleTimeSec, FIRST_ORDER_HIGHPASS);
+}
+
+CONTROL_STATUS initAllpassFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                        float f32SampleTimeSec)
+{
+    return initFirstOrderF32(pstState, f32CutoffHz, f32SampleTimeSec, FIRST_ORDER_ALLPASS);
+}
+
+CONTROL_STATUS seedFirstOrderF32(f32FirstOrderState* pstState, float f32Input, float f32Output)
+{
+    if (pstState == NULL || !isfinite(f32Input) || !isfinite(f32Output))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    pstState->f32Input1 = f32Input;
+    pstState->f32Output1 = f32Output;
+    return CONTROL_OK;
+}
+
+CONTROL_STATUS resetFirstOrderF32(f32FirstOrderState* pstState)
+{
+    return seedFirstOrderF32(pstState, 0.0F, 0.0F);
+}
+
+CONTROL_STATUS stepFirstOrderF32(f32FirstOrderState* pstState, float f32Input, float* pf32Output)
+{
+    if (pstState == NULL || pf32Output == NULL || !isfinite(f32Input))
+    {
+        return CONTROL_INVALID_ARGUMENT;
+    }
+    float f32Result = pstState->f32B0 * f32Input + pstState->f32B1 * pstState->f32Input1 -
+                      pstState->f32A1 * pstState->f32Output1;
+    if (!isfinite(f32Result))
+    {
+        return CONTROL_NUMERIC_ERROR;
+    }
+    pstState->f32Input1 = f32Input;
+    pstState->f32Output1 = f32Result;
+    *pf32Output = f32Result;
+    return CONTROL_OK;
+}
+
 /*! @enum BIQUAD_KIND
  * @brief Internal selection of coefficient design; sample processing is shared.
  */
@@ -69,7 +168,8 @@ typedef enum
     BIQUAD_LOWPASS,
     BIQUAD_HIGHPASS,
     BIQUAD_BANDPASS,
-    BIQUAD_NOTCH
+    BIQUAD_NOTCH,
+    BIQUAD_ALLPASS
 } BIQUAD_KIND;
 
 static CONTROL_STATUS initBiquadF32(f32BiquadState* pstState, float f32FrequencyHz, float f32Q,
@@ -106,6 +206,11 @@ static CONTROL_STATUS initBiquadF32(f32BiquadState* pstState, float f32Frequency
         stCandidate.f32B0 = (float)(f64Alpha / f64Denominator);
         stCandidate.f32B1 = 0.0F;
         stCandidate.f32B2 = -stCandidate.f32B0;
+        break;
+    case BIQUAD_ALLPASS:
+        stCandidate.f32B0 = stCandidate.f32A2;
+        stCandidate.f32B1 = stCandidate.f32A1;
+        stCandidate.f32B2 = 1.0F;
         break;
     case BIQUAD_NOTCH:
         stCandidate.f32B0 = (float)(1.0 / f64Denominator);
@@ -150,6 +255,12 @@ CONTROL_STATUS initNotchBiquadF32(f32BiquadState* pstState, float f32FrequencyHz
                                   float f32SampleTimeSec)
 {
     return initBiquadF32(pstState, f32FrequencyHz, f32Q, f32SampleTimeSec, BIQUAD_NOTCH);
+}
+
+CONTROL_STATUS initAllpassBiquadF32(f32BiquadState* pstState, float f32FrequencyHz, float f32Q,
+                                    float f32SampleTimeSec)
+{
+    return initBiquadF32(pstState, f32FrequencyHz, f32Q, f32SampleTimeSec, BIQUAD_ALLPASS);
 }
 
 CONTROL_STATUS resetBiquadF32(f32BiquadState* pstState)

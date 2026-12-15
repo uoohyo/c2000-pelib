@@ -54,6 +54,80 @@ CONTROL_STATUS resetLpf1F32(f32Lpf1State* pstState);
 CONTROL_STATUS stepLpf1F32(f32Lpf1State* pstState, float f32Input, float* pf32Output);
 
 /*!
+ * @struct f32FirstOrderState
+ * @brief Bilinear first-order coefficients and owned input/output histories.
+ */
+typedef struct
+{
+    float f32B0;      ///< Current-input coefficient.
+    float f32B1;      ///< Previous-input coefficient.
+    float f32A1;      ///< Denominator coefficient, subtracted in the recurrence.
+    float f32Input1;  ///< Previous input.
+    float f32Output1; ///< Previous output.
+} f32FirstOrderState;
+
+/*!
+ * @fn initLowpassFirstOrderF32
+ * @brief Design a prewarped bilinear low-pass and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f32CutoffHz Finite positive digital cutoff below Nyquist.
+ * @param[in] f32SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initLowpassFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                        float f32SampleTimeSec);
+
+/*!
+ * @fn initHighpassFirstOrderF32
+ * @brief Design a prewarped bilinear high-pass and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f32CutoffHz Finite positive digital cutoff below Nyquist.
+ * @param[in] f32SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initHighpassFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                         float f32SampleTimeSec);
+
+/*!
+ * @fn initAllpassFirstOrderF32
+ * @brief Design a prewarped bilinear all-pass and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f32CutoffHz Finite positive digital cutoff below Nyquist.
+ * @param[in] f32SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initAllpassFirstOrderF32(f32FirstOrderState* pstState, float f32CutoffHz,
+                                        float f32SampleTimeSec);
+
+/*!
+ * @fn stepFirstOrderF32
+ * @brief Process one sample with subtractive feedback; failure preserves state and output.
+ * @param[in,out] pstState Initialized state; serialize access and do not modify fields directly.
+ * @param[in] f32Input Finite input sample.
+ * @param[out] pf32Output Filtered result, separate from state storage.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ */
+CONTROL_STATUS stepFirstOrderF32(f32FirstOrderState* pstState, float f32Input, float* pf32Output);
+
+/*!
+ * @fn resetFirstOrderF32
+ * @brief Clear both histories while retaining coefficients.
+ * @param[in,out] pstState Successfully initialized state.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT for NULL.
+ */
+CONTROL_STATUS resetFirstOrderF32(f32FirstOrderState* pstState);
+
+/*!
+ * @fn seedFirstOrderF32
+ * @brief Set previous input/output values while retaining coefficients; failure preserves state.
+ * @param[in,out] pstState Successfully initialized state.
+ * @param[in] f32Input Finite previous input.
+ * @param[in] f32Output Finite previous output.
+ * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ */
+CONTROL_STATUS seedFirstOrderF32(f32FirstOrderState* pstState, float f32Input, float f32Output);
+
+/*!
  * @struct f32BiquadState
  * @brief Normalized direct-form-I coefficients and owned sample histories.
  */
@@ -121,6 +195,18 @@ CONTROL_STATUS initBandpassBiquadF32(f32BiquadState* pstState, float f32Frequenc
  */
 CONTROL_STATUS initNotchBiquadF32(f32BiquadState* pstState, float f32FrequencyHz, float f32Q,
                                   float f32SampleTimeSec);
+
+/*!
+ * @fn initAllpassBiquadF32
+ * @brief Design a unity-magnitude all-pass biquad and clear histories; failure preserves state.
+ * @param[out] pstState Caller-owned object.
+ * @param[in] f32FrequencyHz Finite positive center frequency below Nyquist.
+ * @param[in] f32Q Finite positive quality factor.
+ * @param[in] f32SampleTimeSec Finite positive sample period in seconds.
+ * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for rounded coefficients.
+ */
+CONTROL_STATUS initAllpassBiquadF32(f32BiquadState* pstState, float f32FrequencyHz, float f32Q,
+                                    float f32SampleTimeSec);
 
 /*!
  * @fn resetBiquadF32
