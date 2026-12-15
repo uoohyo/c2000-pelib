@@ -137,3 +137,11 @@ and Release. Sensor tests cover both precisions, correction, explicit offset cal
 NTC resistance/temperature and every 18-bit ADC code through direct and serial decoding.
 The sensor configuration includes an explicit correction field; all repository callers
 initialize it. Physical acquisition, target compilation and MCU timing remain unverified.
+
+## Controller foundation verification
+
+With independent controller terms and full P/PI/PD/PID compositions, Clang Debug, Release
+and AddressSanitizer/UndefinedBehaviorSanitizer builds pass 48/48 tests each. The F64-disabled
+Release build passes 34/34. The simple PI regression and integration example remain passing.
+These controller results are from the macOS host; the preceding GCC result covers the
+filter/sensor foundation before the controller extensions.

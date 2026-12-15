@@ -98,6 +98,16 @@ int main(void)
     TEST_CHECK(checkNearF32(f32Output, -f32Alpha * (1.0F - f32Alpha), 1e-6F, 0.0F));
     TEST_CHECK(seedDTermF32(&stD, 1.0F) == CONTROL_OK);
     TEST_CHECK(stepDTermF32(&stD, 1.0F, &f32Output) == CONTROL_OK && f32Output == 0.0F);
+    TEST_CHECK(initDTermF32(&stD, &stDConfig) == CONTROL_OK);
+    for (int iIndex = 0; iIndex < 200; ++iIndex)
+    {
+        TEST_CHECK(stepDTermF32(&stD, iIndex % 2 == 0 ? 1.0F : -1.0F, &f32Output) == CONTROL_OK);
+        if (iIndex >= 100)
+        {
+            TEST_CHECK(
+                checkNearF32(fabsf(f32Output), 2.0F * f32Alpha / (2.0F - f32Alpha), 1e-6F, 0.0F));
+        }
+    }
     stDConfig = (f32DTermConfig){0.0F, 1.0F, 0, NAN};
     TEST_CHECK(initDTermF32(&stD, &stDConfig) == CONTROL_OK);
     TEST_CHECK(seedDTermF32(&stD, FLT_MAX) == CONTROL_OK);

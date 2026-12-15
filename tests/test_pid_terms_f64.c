@@ -98,6 +98,16 @@ int main(void)
     TEST_CHECK(checkNearF64(f64Output, -f64Alpha * (1.0 - f64Alpha), 1e-13, 0.0));
     TEST_CHECK(seedDTermF64(&stD, 1.0) == CONTROL_OK);
     TEST_CHECK(stepDTermF64(&stD, 1.0, &f64Output) == CONTROL_OK && f64Output == 0.0);
+    TEST_CHECK(initDTermF64(&stD, &stDConfig) == CONTROL_OK);
+    for (int iIndex = 0; iIndex < 200; ++iIndex)
+    {
+        TEST_CHECK(stepDTermF64(&stD, iIndex % 2 == 0 ? 1.0 : -1.0, &f64Output) == CONTROL_OK);
+        if (iIndex >= 100)
+        {
+            TEST_CHECK(
+                checkNearF64(fabs(f64Output), 2.0 * f64Alpha / (2.0 - f64Alpha), 1e-13, 0.0));
+        }
+    }
     stDConfig = (f64DTermConfig){0.0, 1.0, 0, NAN};
     TEST_CHECK(initDTermF64(&stD, &stDConfig) == CONTROL_OK);
     TEST_CHECK(seedDTermF64(&stD, DBL_MAX) == CONTROL_OK);

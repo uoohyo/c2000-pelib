@@ -1,12 +1,12 @@
 # Numerical and object contracts
 
-Common status codes are defined in `include/pelib/pelib_status.h`. The contracts below describe the implemented v0.1 API. Public headers specify argument ownership and return values.
+Common status codes are defined in `include/pelib/pelib_status.h`. The contracts below describe the implemented API. Public headers specify argument ownership and return values.
 
 The [remake design](remake_design.md) specifies the complete families and remaining restoration. Those planned contracts do not replace the implemented behavior below until their corresponding implementation and tests land.
 
 ## Platform and types
 
-- Use C11 and standard `float` for the initial API. Check `FLT_RADIX == 2`, `FLT_MANT_DIG == 24`, and `FLT_MAX_EXP == 128` at compile time.
+- Use C11, standard binary32 `float` and optional binary64 `double` APIs. Check `FLT_RADIX == 2`, `FLT_MANT_DIG == 24`, and `FLT_MAX_EXP == 128` at compile time.
 - Coefficient design requires binary64 `double` (`DBL_MANT_DIG == 53`, `DBL_MAX_EXP == 1024`). `PELIB_ENABLE_F64` defaults to 1 and must be 0 or 1 consistently in the library and its consumers. Setting it to 0 disables F64 public APIs; it does not remove the F32 coefficient-design requirement.
 - Do not assume `sizeof(float) == 4` or eight-bit bytes. Do not use structure layouts as file, communication, or binary ABI formats.
 - The core uses only standard C and its own headers. It has no TI SDK, register, OS, I/O, dynamic allocation, or hidden mutable global-state dependencies.
@@ -23,13 +23,13 @@ The [remake design](remake_design.md) specifies the complete families and remain
 
 A failed call preserves the existing state and output arguments. Stateless operations accept values without unnecessary state objects. Pass read-only scalars by value, configurations through `const` pointers, and the object being modified as the first state-pointer argument. Calculations that report errors use a status code and output arguments.
 
-The caller owns storage for state objects. `init` copies validated configuration and clears history to zero, preserving an existing object on failure. `step` processes one sample. `reset` clears history while retaining configuration. Call `step` and `reset` only on successfully initialized objects.
+The caller owns storage for state objects. `init` copies validated configuration and initializes every history to its documented seed, preserving an existing object on failure. `step` processes one sample. `reset` restores the documented initial history while retaining configuration. Call `step` and `reset` only on successfully initialized objects.
 
 Public structures expose storage, not permission for applications to modify coefficients or accumulated state directly. Change configuration through `init`. Applications serialize concurrent access to the same object; distinct instances do not share state. State, configuration, and output storage must not overlap.
 
 ## Composition boundaries
 
-A sensor object owns `(input - offset) * scale` conversion and an optional shared LPF. The application owns ADC acquisition, code decoding, units, and conversion coefficients. With filtering disabled, the converted and filtered outputs are equal. With filtering enabled, history starts at zero. Failure in the nested LPF preserves the entire sensor object and its outputs.
+A sensor object owns `(input - offset) * scale + correction` conversion and an optional shared LPF. The application owns ADC acquisition, units and conversion coefficients, and selects the applicable value decoder. With filtering disabled, the converted and filtered outputs are equal. With filtering enabled, history starts at zero. Failure in the nested LPF preserves the entire sensor object and its outputs.
 
 SOGI and FLL are independent primitives. FLL consumes external detector values and does not own or execute any SOGI. Applications may connect one or more SOGIs to one FLL. The optional SOGI-FLL convenience object owns one instance of each primitive; applications must not execute its nested state independently.
 
@@ -262,3 +262,30 @@ Initialization/reset clears the previous input and filter history; `seedDTermF32
 sets a finite previous input and clears filter history, avoiding the initial derivative kick.
 Zero Kd yields a zero unfiltered derivative while updating previous input. Signed and zero
 gains are supported. Every failed term call preserves its state and separate output storage.
+
+## Full controller compositions
+
+`f32PCtrlState`, `f32PiCtrlState`, `f32PdCtrlState` and `f32PidCtrlState` compose the
+applicable independent terms; each has an F64 counterpart. P/PI take an error, gain and
+correction at each step. PD/PID additionally take a separate derivative input. Output is
+`gain*(P+I+D)+correction`, followed by optional finite ordered output bounds; terms absent
+from a controller contribute zero. Equal output bounds are valid, and bounds may exclude
+zero. Disabled output-bound values are ignored. Choose term sample periods consistently
+with the calling schedule. Term states belong to the controller and must not be stepped
+separately while it is in use.
+
+`CONTROL_INTEGRAL_CLAMP` always retains the bounded integral update.
+`CONTROL_INTEGRAL_CONDITIONAL` rejects an integral update only if the provisional final
+output exceeds an enabled bound and `gain*(newI-oldI)` pushes farther into that saturation.
+It uses the actual integral change after integral clamping, supporting negative Ki and gain.
+It allows changes that recover from saturation. With output limiting disabled, both policies
+retain the bounded integral update.
+
+Zero gain selects correction before output limiting; valid term histories still advance.
+Nonfinite term results are errors even when the gain is zero. Initialization/reset restores
+applicable term defaults. PI/PID seeding validates the integral; PD/PID seeding sets previous
+derivative input and clears its LPF history. Every full operation is transactional, including
+a late derivative, sum, output-effect or output-limit failure.
+
+The simple `f32PiState` API retains its nonnegative gains and zero-containing output-bound
+contract; `f64PiState` provides the same simple contract in binary64.
