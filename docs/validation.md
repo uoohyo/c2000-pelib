@@ -1,6 +1,6 @@
 # v0.1 numerical validation
 
-The host acceptance suite covers the source and tests at `88f8592`. The environments and build commands are recorded in [portability.md](portability.md). These results are bounded experiments, not guarantees for every finite configuration or control system.
+The host acceptance suite covers the source and tests at `82daaa1`. The environments and build commands are recorded in [portability.md](portability.md). These results are bounded experiments, not guarantees for every finite configuration or control system.
 
 ## Comparison method
 
@@ -14,12 +14,14 @@ Tests use `abs(actual-reference) <= atol + rtol*abs(reference)` and reject nonfi
 | Fixed SOGI | 2,048 fixed rows from independent trapezoidal state-space integration | `atol=2e-4`, `rtol=2e-4` per output |
 | SOGI tone | 50/60 Hz, Fs=5/10/20 kHz, k=0.5/sqrt(2)/2, 20 cycles, fit last 5 cycles | Both amplitudes `1 ± 0.001`; relative quadrature phase `-90° ± 0.1°` |
 | SOGI DC | Unit input, same configurations, 20 nominal cycles | In-phase within 0.001 of zero; quadrature k within `atol=0.001`, `rtol=0.001` |
+| Standalone FLL | Hand-calculated ±1 rad/s changes, detector sign, exact threshold, bounds, hold, reset, invalid inputs | Frequency absolute error <=1e-5 Hz for known increments; exact status and failure-preservation checks |
 | FLL transient reference | 12,000 samples: frequency change, loss, restart, phase jump, harmonics, and DC | Signals `atol=0.001`, `rtol=0.001`; frequency absolute error <=0.02 Hz; adaptation flags equal |
 | FLL tracking reference | Independent binary64 endpoint, ripple, and settling metrics for 18 segments | Final frequency error <=0.05 Hz; ripple difference <0.02 Hz; 1 pu settling difference <0.01 s |
 | Clarke/Park | Known basis/common-mode/sign values and 201 unbalanced round trips, bounded positive/negative angles and 2*pi periodicity | `atol=1e-6`, `rtol=1e-5` |
+| Two-axis SOGI/FLL | 50→55→50 and 60→65→60 Hz, balanced and 30% sequence unbalance, loss/restart, shared estimate, coordinated reset, rollback | Frequency within ±0.1 Hz and in-phase error <0.01 pu from 1 s onward in each 1.5 s segment |
 | Integration | Binary64 sensor-LPF-PI chain, two synthetic 500-sample ramps with reset | `atol=1e-6`, `rtol=1e-5`; final duty about 0.430250 |
 
-Filter response tolerances allow coefficient rounding and recurrence accumulation over the stated intervals. FLL additionally accumulates float angular-frequency updates and redesigns rounded coefficients. Its low-amplitude endpoint tolerance reflects that accumulated error and quantization; it is not a convergence guarantee. Analytic tone/gain checks constrain the reference models independently. No bitwise cross-platform output guarantee is made.
+Filter response tolerances allow coefficient rounding and recurrence accumulation over the stated intervals. FLL additionally accumulates float angular-frequency updates, and the surrounding composition retunes rounded SOGI coefficients. Its low-amplitude endpoint tolerance reflects that accumulated error and quantization; it is not a convergence guarantee. Analytic tone/gain checks constrain the reference models independently. No bitwise cross-platform output guarantee is made.
 
 For the fixed SOGI reference, with `t=tan(pi*f0*Ts)`, previous states D and Q, and previous input u:
 
@@ -68,10 +70,16 @@ Stress tests use 3 seconds and a one-radian phase jump after one second. Estimat
 | --- | --- | --- |
 | 30 Hz sine | 40 Hz lower bound | 0 Hz |
 | 80 Hz sine | 70 Hz upper bound | 0 Hz |
-| 50 Hz plus 0.1 pu third and 0.05 pu fifth harmonics | About 49.955 Hz | About 0.278 Hz |
+| 50 Hz plus 0.1 pu third and 0.05 pu fifth harmonics | About 49.956 Hz | About 0.278 Hz |
 | 50 Hz plus 0.1 pu DC | About 49.287 Hz | About 1.067 Hz |
 
 The DC case demonstrates bias and ripple; this is not a DC-rejecting SOGI-FLL. No stability or tracking guarantee is made for arbitrary gain, amplitude, distortion, or sample-period combinations. Fixed SOGI and FLL execution time, stack use, and code size have not been measured on an MCU.
+
+## Independent composition checks
+
+The standalone FLL test also compiles and runs with only `control_fll.c` and `control_limit.c`. The two-axis example test directly compiles with only SOGI, FLL, and limiter sources, without the SOGI-FLL convenience source. Both checks demonstrate independent link dependencies.
+
+The public SOGI retuning tests use public headers only and verify unchanged histories after successful retuning and complete state preservation on invalid or unrepresentable frequencies. Two-axis rollback tests exercise a nonfinite second-axis input, detector overflow, and a second-axis retuning failure after the first axis retuned successfully. The source and setup are described in [filter_composition.md](filter_composition.md).
 
 ## Reproduce reference data
 

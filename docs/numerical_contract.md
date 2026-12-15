@@ -28,7 +28,9 @@ Public structures expose storage, not permission for applications to modify coef
 
 A sensor object owns `(input - offset) * scale` conversion and an optional shared LPF. The application owns ADC acquisition, code decoding, units, and conversion coefficients. With filtering disabled, the converted and filtered outputs are equal. With filtering enabled, history starts at zero. Failure in the nested LPF preserves the entire sensor object and its outputs.
 
-A SOGI-FLL object owns its nested SOGI. It processes the current sample using the current coefficients; coefficients derived from the updated frequency apply to the next sample. Coefficient updates preserve history. Commit candidate state only when the entire candidate is valid. Applications must not execute nested state independently.
+SOGI and FLL are independent primitives. FLL consumes external detector values and does not own or execute any SOGI. Applications may connect one or more SOGIs to one FLL. The optional SOGI-FLL convenience object owns one instance of each primitive; applications must not execute its nested state independently.
+
+A composed sample processes current signals, evaluates the detector, adapts frequency, and retunes coefficients for the next sample while preserving history. Each primitive is transactional for its own state. An application requiring a transaction across several objects calculates on candidate copies and commits only if all operations succeed. See [filter composition](filter_composition.md).
 
 Use direct calls and object composition. The current scope does not require runtime algorithm switching, inheritance, virtual function tables, or a generic HAL.
 
@@ -104,26 +106,33 @@ a1 = 2*(t*t-1)/d       shared denominator = [1, a1, a2]
 a2 = (1-k*t+t*t)/d
 ```
 
-Frequency, k, and Ts must be finite and positive, with `f0*Ts < 0.5`. Coefficients must be finite and stable after float rounding; b0 and q0 must remain positive. Input history is shared and each output has its own history. Calculate both outputs before committing either one. Public reinitialization changes frequency and clears histories. The private FLL coefficient update preserves all histories.
+Frequency, k, and Ts must be finite and positive, with `f0*Ts < 0.5`. Coefficients must be finite and stable after float rounding; b0 and q0 must remain positive. Input history is shared and each output has its own history. Calculate both outputs before committing either one. Public reinitialization changes frequency and clears histories. The public `updateSogiFrequencyF32` function updates frequency and coefficients while preserving all histories; failed updates preserve the entire object.
 
-## SOGI-FLL
+## Independent FLL
 
-Input is pu relative to an application-defined amplitude. The non-normalized adaptation law uses `gamma` in rad/s²/pu²:
+`f32FllState` contains frequency configuration, a bounded angular-frequency integrator, and the last Hz estimate. It has no SOGI, axis-count, or filter-gain dependency. `stepFllF32` accepts finite `errorProductPu2` and finite nonnegative `signalPowerPu2`. Gamma uses rad/s²/pu²:
 
 ```text
-error = input - inPhase
-omegaCandidate = omega - gamma * error * quadrature * Ts
+omegaCandidate = omega - gamma * errorProductPu2 * Ts
 omega = limit(omegaCandidate, 2*pi*minHz, 2*pi*maxHz)
 nextHz = limit(omega/(2*pi), minHz, maxHz)
 ```
 
-The negative adaptation sign assumes the lagging quadrature convention above; the [TI FLL equations](https://software-dl.ti.com/C2000/c2000_apps_public_sw/c2000ware_sdk/digitalpowersdk/5_03_00_00/html_guide/spll__1ph__sogi__fll_8h_source.html) provide the adaptation reference. This library uses its own prewarped SOGI and does not claim TI implementation equivalence.
+For lagging SOGI quadrature, the application forms `errorProductPu2=(input-inPhase)*quadrature` and `signalPowerPu2=inPhase²+quadrature²`. The [TI FLL equations](https://software-dl.ti.com/C2000/c2000_apps_public_sw/c2000ware_sdk/digitalpowersdk/5_03_00_00/html_guide/spll__1ph__sogi__fll_8h_source.html) provide the single-channel adaptation reference. This library uses its own prewarped SOGI and does not claim TI implementation equivalence.
 
-All configuration fields must be finite; `0 < minHz <= initialHz <= maxHz < 1/(2*Ts)` and k, gamma, Ts, and minimum amplitude must be positive. Angular-frequency limits must be representable. The angular integrator itself is bounded, preventing accumulation beyond the range. Reported Hz is also bounded against conversion rounding.
+Multiple axes can supply weighted sums of detector products and powers using the same nonnegative weights. The two-axis example uses the mean. The application owns detector polarity, input normalization, weighting, and destination-filter updates. Positive detector error decreases frequency. This interface does not normalize by signal power, so adaptation speed remains amplitude dependent.
 
-Current SOGI coefficients process the current sample. If `inPhase² + quadrature² >= minAmplitude²`, adapt frequency and design the next sample's coefficients without clearing histories. Otherwise hold the last estimate and continue signal filtering. This filtered-amplitude rule is not an immediate input-loss protection mechanism. Reset restores the configured initial frequency and clears all histories.
+All FLL configuration fields must be finite; `0 < minHz <= initialHz <= maxHz < 1/(2*Ts)`, with positive gamma, Ts, and minimum amplitude. Angular-frequency limits must be representable. The angular integrator itself is bounded, and reported Hz is bounded against conversion rounding. Init and reset restore the configured initial frequency; reset does not touch external filters.
 
-Signal processing, frequency adaptation, and coefficient update form one transaction. Any failure preserves the entire state and output. A configured frequency range can contain frequencies unrepresentable by the float filter; encountering one during adaptation returns a numeric error. Basic SOGI DC sensitivity remains. The output provides frequency and an adaptation flag, not PLL phase or lock detection. Low amplitudes reduce convergence speed and float updates may become too small to advance the integrator. See [measured results](validation.md#fll-tracking) for the tested conditions.
+Adapt only if `signalPowerPu2 >= minAmplitude²`; otherwise retain the frequency exactly. Invalid detector values are rejected even during low-signal hold. A numeric failure preserves the FLL and its output. Detector arithmetic in a surrounding composition must also be checked before calling FLL. The output is frequency and an adaptation flag, not PLL phase or lock detection.
+
+## SOGI-FLL composition
+
+The optional `f32SogiFllState` owns independent SOGI and FLL instances. Current SOGI coefficients process the current sample, then the composition forms the single-channel detector inputs. Successful adaptation retunes SOGI for the next sample without clearing history. During low-signal hold, filtering continues. This filtered-amplitude rule is not an immediate input-loss protection mechanism.
+
+Signal processing, detector calculation, frequency adaptation, and coefficient update form one transaction. Any failure preserves the entire state and output. Reset restores the configured initial frequency and clears all histories. A configured frequency range can contain frequencies unrepresentable by the float filter; encountering one during retuning returns a numeric error and cancels the complete transaction.
+
+Basic SOGI DC sensitivity remains. Low amplitudes reduce convergence speed and float updates may become too small to advance the integrator. See [measured results](validation.md#fll-tracking). A two-axis application can compose two SOGIs with the same independent FLL using the same transaction pattern; it does not require the single-channel convenience object.
 
 ## Coordinate transforms
 

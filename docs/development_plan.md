@@ -16,7 +16,8 @@ All v0.1 core modules and the host integration example are implemented. Acceptan
 | Basic filters | LPF1 and shared biquad LPF, HPF, BPF, and Notch processing | Stable coefficients, time/frequency responses, and independent double-precision references |
 | Sensor | Offset correction, linear scaling, and optional LPF | Units, polarity, bypass, filter composition, and complete preservation on failure |
 | SOGI | In-phase and quadrature outputs | Prewarped discretization, amplitude, phase, DC response, and reference-model agreement |
-| SOGI-FLL | Frequency estimation and center-frequency adaptation | Tracking, bounds, adaptation suspension/resumption on input loss, and history preservation |
+| FLL | Independent integration of externally supplied detector error and signal power | Error sign, bounded angular state, low-signal hold, reset, and failure preservation |
+| Filter composition | Optional SOGI-FLL and application-owned two-axis SOGI/FLL example | Common-frequency tracking, history-preserving public retuning, and complete rollback |
 | Coordinate transforms | Clarke/Park and inverse transforms | Amplitude invariance, zero sequence, known values, and round trips |
 | Integration | Synthetic ADC input → sensor → PI → limited output | Public API use, error handling, host GCC/Clang, and Debug/Release checks |
 
@@ -26,7 +27,7 @@ Place implementations in `source/control_<module>.c`, public headers in `include
 
 ## Scope boundaries
 
-PID, SVPWM, PLL, automatic zero calibration, and advanced SOGI combinations require separate requirements and acceptance criteria. TI application examples and real-time performance targets depend on selecting an MCU and board.
+PID, SVPWM, PLL, automatic zero calibration, sequence extraction, and harmonic-decoupling extensions require separate requirements and acceptance criteria. Independent SOGI/FLL composition is supported as described in [filter_composition.md](filter_composition.md). TI application examples and real-time performance targets depend on selecting an MCU and board.
 
 Optional TI examples build independently under `examples/ti_c2000/<board>/`. The application calls DriverLib and the core separately and owns ADC sample readiness, PWM updates, and hardware protection. The default core build neither searches for nor downloads an SDK.
 

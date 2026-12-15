@@ -2,16 +2,18 @@
 
 A portable C11 control and signal-processing library project. The core is independent of any specific DSP, MCU, operating system, or TI SDK. Applications own sample acquisition, execution timing, and device outputs.
 
-The **v0.1 core and host validation are implemented**: scalar limiter, asymmetric ramp, PI with conditional anti-windup, LPF1, biquad LPF/HPF/BPF/Notch, sensor conversion, fixed-frequency SOGI, SOGI-FLL, and Clarke/Park transforms with inverses. See the [numerical contracts](docs/numerical_contract.md) and [measured validation results](docs/validation.md). MCU execution and timing have not been validated.
+The **v0.1 core and host validation are implemented**: scalar limiter, asymmetric ramp, PI with conditional anti-windup, LPF1, biquad LPF/HPF/BPF/Notch, sensor conversion, independent SOGI and FLL, an optional SOGI-FLL composition, and Clarke/Park transforms with inverses. See the [numerical contracts](docs/numerical_contract.md) and [measured validation results](docs/validation.md). MCU execution and timing have not been validated.
+
+SOGI and FLL have separate state and lifecycle APIs. Use `control/control_filter.h` to access the filter primitives together, or include their individual headers. An application can connect one or two SOGIs to the same FLL; see [filter composition](docs/filter_composition.md) for signal contracts, reset behavior, and a tested two-axis example.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `include/control/` | Public C headers and common error contracts |
-| `source/` | Numerical core implementations and private SOGI coefficient interface |
+| `source/` | Independent numerical core implementations and optional compositions |
 | `tests/` | Numerical, lifecycle, integration, header, and dependency tests; fixed reference vectors |
-| `examples/` | Host ADC → sensor → PI → duty example |
+| `examples/` | Host control loop and two-axis SOGI/FLL composition examples |
 | `tools/` | Dependency checks and independent reference generators |
 | `docs/` | Development scope, numerical and object contracts, portability, and validation |
 | `.github/workflows/host.yml` | GCC/Clang Debug/Release tests and formatting checks |

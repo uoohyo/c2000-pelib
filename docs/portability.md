@@ -42,23 +42,23 @@ GitHub Actions targets GCC and Clang in Debug and Release on Ubuntu 24.04. A wor
 
 ## Verified environments
 
-Validation date: 2026-12-15. Source and tests: `88f8592`. The results below establish host behavior only; no other architecture, MCU, Windows toolchain, or CCS compiler is claimed as verified.
+Validation date: 2026-12-15. Source and tests: `82daaa1`. The results below establish host behavior only; no other architecture, MCU, Windows toolchain, or CCS compiler is claimed as verified.
 
 | Item | Result |
 | --- | --- |
 | macOS host | arm64, Darwin 27.2.0 |
 | macOS compiler | Apple Clang 21.0.0 (`clang-2100.4.1.1`) |
 | macOS tools | CMake/CTest 4.5.1, Python 3.9.6, clang-format 18.1.8 |
-| Clang Debug / Release | CTest 22/22 passed in each; Release uses `-O3 -DNDEBUG` |
-| Clang sanitizers | CTest 22/22 passed with AddressSanitizer and UndefinedBehaviorSanitizer |
+| Clang Debug / Release | CTest 24/24 passed in each; Release uses `-O3 -DNDEBUG` |
+| Clang sanitizers | CTest 24/24 passed with AddressSanitizer and UndefinedBehaviorSanitizer |
 | Linux host | Docker Linux aarch64, `gcc:14` image |
 | GNU compiler | GCC 14.4.0, independent of Apple's `/usr/bin/gcc` alias |
 | Linux tools | CMake/CTest 3.31.6, Python 3.13.5 |
-| GCC Debug / Release | CTest 22/22 passed in each without a TI SDK or TI environment settings |
-| Dependency scanner | 18 core C/header files pass; seven scanner regression tests pass |
+| GCC Debug / Release | CTest 24/24 passed in each without a TI SDK or TI environment settings |
+| Dependency scanner | 19 core C/header files pass; seven scanner regression tests pass |
 | Style | Pinned formatter passes; naming, English comments, Doxygen, initialization declarations, and guards reviewed |
 | Core-only build | Static library builds with `BUILD_TESTING=OFF` without Python discovery |
-| Direct compiler build | Clang builds all core sources plus the example without CMake; final duty 0.430250 |
+| Direct compiler builds | Clang builds the control-loop example; standalone FLL and the two-axis example also link and run without the SOGI-FLL convenience source |
 | Reference reproducibility | All four CSV fixtures reproduce byte-for-byte on Python 3.9.6 |
 | CCS | Committed XML configuration reviewed; CCS compilation and device execution not performed |
 | GitHub Actions | Workflow configured for GCC/Clang on Ubuntu; remote execution is not included in these local results |
@@ -94,3 +94,18 @@ clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
 ```
 
 Detailed response models, tolerances, convergence measurements, and DC limitations are recorded in [validation.md](validation.md). No performance optimization, real-time scheduling guarantee, or hardware protection behavior is claimed.
+
+Independent FLL and two-axis composition checks:
+
+```sh
+clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
+    -Iinclude tests/test_fll.c source/control_fll.c source/control_limit.c \
+    -lm -o build/fll_independent
+./build/fll_independent
+
+clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
+    -Iinclude -Iexamples tests/test_frequency_tracking.c examples/frequency_tracking.c \
+    source/control_sogi.c source/control_fll.c source/control_limit.c \
+    -lm -o build/dual_fll_independent
+./build/dual_fll_independent
+```
