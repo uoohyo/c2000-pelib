@@ -289,3 +289,13 @@ a late derivative, sum, output-effect or output-limit failure.
 
 The simple `f32PiState` API retains its nonnegative gains and zero-containing output-bound
 contract; `f64PiState` provides the same simple contract in binary64.
+
+## One-sided limits and wrapping
+
+`limitUpperF32/F64` and `limitLowerF32/F64` accept finite input and one finite inclusive
+bound. `wrapF32/F64` requires finite endpoints with `lower<upper` and a positive width
+representable in the selected precision. Its result belongs to `[lower,upper)` after any
+number of turns. Input already in range is preserved exactly; the upper endpoint maps
+to lower. Separate modulo reductions avoid overflowing `input-lower`. If rounding lands
+on the exclusive upper endpoint, return lower. This operation is wrapping, not saturation.
+All functions reject nonfinite arguments and preserve output on error.
