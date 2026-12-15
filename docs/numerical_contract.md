@@ -299,3 +299,33 @@ number of turns. Input already in range is preserved exactly; the upper endpoint
 to lower. Separate modulo reductions avoid overflowing `input-lower`. If rounding lands
 on the exclusive upper endpoint, return lower. This operation is wrapping, not saturation.
 All functions reject nonfinite arguments and preserve output on error.
+
+## Mapping, quantization and constants
+
+`pelib_util.h/.c` provides `mapI16/I32/U16/U32/F32/F64`. Endpoint pairs define
+`out = outputStart + (input-inputStart)*(outputEnd-outputStart)/(inputEnd-inputStart)`.
+Input endpoints must differ; either pair may be reversed. Equal output endpoints produce a
+constant. Inputs outside the interval extrapolate. Integer functions truncate the complete
+affine result toward zero, then reject values outside the destination type. Unsigned-magnitude
+products and quotient/remainder arithmetic preserve all 32-bit endpoint bits without signed
+64-bit multiplication overflow. Real maps require finite arguments, use binary64 intermediates
+and explicit fused multiply-add, and reject unrepresentable intermediate ratios or results.
+
+`quantizeI64ToU32`, `quantizeU64ToU32`, `quantizeF32ToU32` and `quantizeF64ToU32`
+saturate to ordered input bounds, map to `[0,maxCode]` and truncate toward zero. A zero
+maxCode is valid. The integer paths preserve all 64 input bits; modular division avoids a
+96-bit product and requires no floating conversion or compiler-specific integer extension.
+Real quantization uses binary64 intermediates and validates nonfinite inputs. The original
+16/32-bit sample kinds widen exactly to the corresponding signed/unsigned 64-bit operation.
+Applications supply typed values instead of an unchecked data-type tag and void pointer.
+
+`CONTROL_*_F32` and optional `CONTROL_*_F64` constants cover pi multiples, roots, rational
+coefficients, RPM-to-rad/s and the specified degree angles. Generic true/false and hardware
+set/clear macros are not global aliases; use standard `<stdbool.h>` values or an explicit
+application state. The source inventory records every mathematical constant replacement.
+
+`test_util` checks all 16,807 small signed/unsigned mapping tuples (excluding equal input
+endpoints), full-width boundaries, 512 Python arbitrary-precision mapping references and
+256 exact unsigned-64 quantization references. Near-limit code sweeps retain one-code
+resolution where conversion through binary64 would lose input bits. Reference fixtures
+reproduce with `python3 tools/generate_util_reference.py`.

@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(PELIB_ENABLE_F64 "Enable binary64 public numerical APIs" ON)
 
 add_library(pelib STATIC
+    source/pelib_util.c
     source/pelib_limit.c
     source/pelib_filter.c
     source/pelib_sensor.c
@@ -31,14 +32,14 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-    foreach(header IN ITEMS pelib_status pelib_limit pelib_filter pelib_sensor pelib_ramp pelib_pid pelib_frame)
+    foreach(header IN ITEMS pelib_status pelib_util pelib_limit pelib_filter pelib_sensor pelib_ramp pelib_pid pelib_frame)
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c"
             "#include \"pelib/${header}.h\"\n#include \"pelib/${header}.h\"\n")
         add_library(${header}_header OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c")
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()
 
-    set(CONTROL_TESTS limit limit_variants lpf1 sensor ramp pi pid_terms pid filter sogi fll sogi_fll frame precision sensor_calibration ntc adc_decode first_order biquad_design)
+    set(CONTROL_TESTS util limit limit_variants lpf1 sensor ramp pi pid_terms pid filter sogi fll sogi_fll frame precision sensor_calibration ntc adc_decode first_order biquad_design)
     if(PELIB_ENABLE_F64)
         list(APPEND CONTROL_TESTS limit_f64 limit_variants_f64 first_order_f64 biquad_design_f64 fll_f64 sogi_f64 sogi_fll_f64 filter_f64 lpf1_f64 sensor_f64 sensor_calibration_f64 ntc_f64 pid_terms_f64 pid_f64 pi_f64)
     endif()
