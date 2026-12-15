@@ -348,7 +348,9 @@ axes directly, and does not require storage for ca. Unrepresentable results pres
 Planar magnitude is `hypot(alpha,beta)` or `hypot(d,q)`. Normalization divides every frame
 component, including zero sequence, by that planar magnitude. It rejects a zero plane.
 Scaled evaluation can normalize a finite vector even when its magnitude exceeds the storage
-range; an unrepresentable normalized zero component still fails.
+range. Zero sequence is scaled before magnitude reduction to retain subnormal precision;
+if that ratio overflows, magnitude reduction precedes scaling instead. An unrepresentable
+normalized zero component still fails without replacing the output.
 
 `parkSinCosF32/F64` and `inverseParkSinCosF32/F64` accept a reusable finite `f32SinCos`/
 `f64SinCos` pair. The matrix pair is a pure rotation and its inverse when the pair has unit

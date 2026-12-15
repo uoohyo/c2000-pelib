@@ -69,6 +69,28 @@ int main(void)
     TEST_CHECK(normalizeStationaryF32(&stStationary, &stUnit) == CONTROL_OK);
     TEST_CHECK(checkNearF32(stUnit.f32Alpha, CONTROL_INV_SQRT_TWO_F32, 1e-6F, 0.0F));
     TEST_CHECK(checkNearF32(stUnit.f32Beta, CONTROL_INV_SQRT_TWO_F32, 1e-6F, 0.0F));
+    for (int iZero = -2; iZero <= 2; ++iZero)
+    {
+        stStationary = (f32Stationary){FLT_TRUE_MIN, FLT_TRUE_MIN, (float)iZero * FLT_TRUE_MIN};
+        TEST_CHECK(normalizeStationaryF32(&stStationary, &stUnit) == CONTROL_OK);
+        TEST_CHECK(checkNearF32(stUnit.f32Alpha, CONTROL_INV_SQRT_TWO_F32, 1e-6F, 0.0F));
+        TEST_CHECK(checkNearF32(stUnit.f32Beta, CONTROL_INV_SQRT_TWO_F32, 1e-6F, 0.0F));
+        TEST_CHECK(
+            checkNearF32(stUnit.f32Zero, (float)iZero * CONTROL_INV_SQRT_TWO_F32, 1e-6F, 0.0F));
+        stRotating =
+            (f32Rotating){stStationary.f32Alpha, stStationary.f32Beta, stStationary.f32Zero};
+        TEST_CHECK(normalizeRotatingF32(&stRotating, &stUnitRotating) == CONTROL_OK);
+        TEST_CHECK(stUnitRotating.f32D == stUnit.f32Alpha &&
+                   stUnitRotating.f32Q == stUnit.f32Beta &&
+                   stUnitRotating.f32Zero == stUnit.f32Zero);
+    }
+    stStationary = (f32Stationary){0.75F, 0.75F, FLT_MAX};
+    TEST_CHECK(normalizeStationaryF32(&stStationary, &stUnit) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(stUnit.f32Zero, (double)FLT_MAX * (4.0 / 3.0 / sqrt(2.0)), 0.0, 1e-6));
+    f32Stationary stOverflowSaved = stUnit;
+    stStationary = (f32Stationary){0.5F, 0.5F, FLT_MAX};
+    TEST_CHECK(normalizeStationaryF32(&stStationary, &stUnit) == CONTROL_NUMERIC_ERROR);
+    TEST_CHECK(memcmp(&stUnit, &stOverflowSaved, sizeof(stUnit)) == 0);
     stStationary = (f32Stationary){FLT_TRUE_MIN, 0.0F, 0.0F};
     TEST_CHECK(normalizeStationaryF32(&stStationary, &stUnit) == CONTROL_OK &&
                stUnit.f32Alpha == 1.0F);

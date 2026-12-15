@@ -199,11 +199,14 @@ CONTROL_STATUS normalizeStationaryF32(const f32Stationary* pstInput, f32Stationa
     {
         return CONTROL_INVALID_ARGUMENT;
     }
-    float         f32Alpha = pstInput->f32Alpha / f32Scale;
-    float         f32Beta = pstInput->f32Beta / f32Scale;
-    float         f32Magnitude = hypotf(f32Alpha, f32Beta);
-    f32Stationary stResult = {f32Alpha / f32Magnitude, f32Beta / f32Magnitude,
-                              (pstInput->f32Zero / f32Magnitude) / f32Scale};
+    float f32Alpha = pstInput->f32Alpha / f32Scale;
+    float f32Beta = pstInput->f32Beta / f32Scale;
+    float f32Magnitude = hypotf(f32Alpha, f32Beta);
+    float f32Zero = pstInput->f32Zero / f32Scale;
+    // Scale first to retain subnormal components; reduce first only if that ratio overflows.
+    f32Zero =
+        isfinite(f32Zero) ? f32Zero / f32Magnitude : (pstInput->f32Zero / f32Magnitude) / f32Scale;
+    f32Stationary stResult = {f32Alpha / f32Magnitude, f32Beta / f32Magnitude, f32Zero};
     if (!isfinite(stResult.f32Zero))
     {
         return CONTROL_NUMERIC_ERROR;
@@ -618,11 +621,14 @@ CONTROL_STATUS normalizeStationaryF64(const f64Stationary* pstInput, f64Stationa
     {
         return CONTROL_INVALID_ARGUMENT;
     }
-    double        f64Alpha = pstInput->f64Alpha / f64Scale;
-    double        f64Beta = pstInput->f64Beta / f64Scale;
-    double        f64Magnitude = hypot(f64Alpha, f64Beta);
-    f64Stationary stResult = {f64Alpha / f64Magnitude, f64Beta / f64Magnitude,
-                              (pstInput->f64Zero / f64Magnitude) / f64Scale};
+    double f64Alpha = pstInput->f64Alpha / f64Scale;
+    double f64Beta = pstInput->f64Beta / f64Scale;
+    double f64Magnitude = hypot(f64Alpha, f64Beta);
+    double f64Zero = pstInput->f64Zero / f64Scale;
+    // Scale first to retain subnormal components; reduce first only if that ratio overflows.
+    f64Zero =
+        isfinite(f64Zero) ? f64Zero / f64Magnitude : (pstInput->f64Zero / f64Magnitude) / f64Scale;
+    f64Stationary stResult = {f64Alpha / f64Magnitude, f64Beta / f64Magnitude, f64Zero};
     if (!isfinite(stResult.f64Zero))
     {
         return CONTROL_NUMERIC_ERROR;

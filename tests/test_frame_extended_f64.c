@@ -69,6 +69,28 @@ int main(void)
     TEST_CHECK(normalizeStationaryF64(&stStationary, &stUnit) == CONTROL_OK);
     TEST_CHECK(checkNearF64(stUnit.f64Alpha, CONTROL_INV_SQRT_TWO_F64, 1e-13, 0.0));
     TEST_CHECK(checkNearF64(stUnit.f64Beta, CONTROL_INV_SQRT_TWO_F64, 1e-13, 0.0));
+    for (int iZero = -2; iZero <= 2; ++iZero)
+    {
+        stStationary = (f64Stationary){DBL_TRUE_MIN, DBL_TRUE_MIN, (double)iZero * DBL_TRUE_MIN};
+        TEST_CHECK(normalizeStationaryF64(&stStationary, &stUnit) == CONTROL_OK);
+        TEST_CHECK(checkNearF64(stUnit.f64Alpha, CONTROL_INV_SQRT_TWO_F64, 1e-15, 0.0));
+        TEST_CHECK(checkNearF64(stUnit.f64Beta, CONTROL_INV_SQRT_TWO_F64, 1e-15, 0.0));
+        TEST_CHECK(
+            checkNearF64(stUnit.f64Zero, (double)iZero * CONTROL_INV_SQRT_TWO_F64, 1e-15, 0.0));
+        stRotating =
+            (f64Rotating){stStationary.f64Alpha, stStationary.f64Beta, stStationary.f64Zero};
+        TEST_CHECK(normalizeRotatingF64(&stRotating, &stUnitRotating) == CONTROL_OK);
+        TEST_CHECK(stUnitRotating.f64D == stUnit.f64Alpha &&
+                   stUnitRotating.f64Q == stUnit.f64Beta &&
+                   stUnitRotating.f64Zero == stUnit.f64Zero);
+    }
+    stStationary = (f64Stationary){0.75, 0.75, DBL_MAX};
+    TEST_CHECK(normalizeStationaryF64(&stStationary, &stUnit) == CONTROL_OK);
+    TEST_CHECK(checkNearF64(stUnit.f64Zero, (double)DBL_MAX * (4.0 / 3.0 / sqrt(2.0)), 0.0, 1e-15));
+    f64Stationary stOverflowSaved = stUnit;
+    stStationary = (f64Stationary){0.5, 0.5, DBL_MAX};
+    TEST_CHECK(normalizeStationaryF64(&stStationary, &stUnit) == CONTROL_NUMERIC_ERROR);
+    TEST_CHECK(memcmp(&stUnit, &stOverflowSaved, sizeof(stUnit)) == 0);
     stStationary = (f64Stationary){DBL_TRUE_MIN, 0.0, 0.0};
     TEST_CHECK(normalizeStationaryF64(&stStationary, &stUnit) == CONTROL_OK &&
                stUnit.f64Alpha == 1.0);
