@@ -329,3 +329,7 @@ endpoints), full-width boundaries, 512 Python arbitrary-precision mapping refere
 256 exact unsigned-64 quantization references. Near-limit code sweeps retain one-code
 resolution where conversion through binary64 would lose input bits. Reference fixtures
 reproduce with `python3 tools/generate_util_reference.py`.
+
+`f64RampConfig` and `f64RampState` provide the asymmetric rate limiter in binary64.
+`initRampF64`, `stepRampF64` and `resetRampF64` share the F32 units, zero-history reset,
+nonnegative-rate/positive-period validation and atomic numeric-error contract.

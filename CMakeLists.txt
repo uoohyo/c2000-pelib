@@ -41,7 +41,7 @@ if(BUILD_TESTING)
 
     set(CONTROL_TESTS util limit limit_variants lpf1 sensor ramp pi pid_terms pid filter sogi fll sogi_fll frame precision sensor_calibration ntc adc_decode first_order biquad_design)
     if(PELIB_ENABLE_F64)
-        list(APPEND CONTROL_TESTS limit_f64 limit_variants_f64 first_order_f64 biquad_design_f64 fll_f64 sogi_f64 sogi_fll_f64 filter_f64 lpf1_f64 sensor_f64 sensor_calibration_f64 ntc_f64 pid_terms_f64 pid_f64 pi_f64)
+        list(APPEND CONTROL_TESTS limit_f64 limit_variants_f64 first_order_f64 biquad_design_f64 fll_f64 sogi_f64 sogi_fll_f64 filter_f64 lpf1_f64 sensor_f64 sensor_calibration_f64 ntc_f64 pid_terms_f64 pid_f64 pi_f64 ramp_f64)
     endif()
     foreach(module IN LISTS CONTROL_TESTS)
         add_executable(test_${module} tests/test_${module}.c)
