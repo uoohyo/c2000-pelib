@@ -1,0 +1,65 @@
+cmake_minimum_required(VERSION 3.20)
+project(c2000-pelib LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# The foundation contains public declarations; numerical sources are added explicitly later.
+add_library(pelib INTERFACE)
+add_library(pelib::pelib ALIAS pelib)
+target_include_directories(pelib INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(pelib INTERFACE c_std_11)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+
+    add_executable(test_headers tests/test_headers.c)
+    target_link_libraries(test_headers PRIVATE pelib::pelib)
+    add_test(NAME public_headers COMMAND test_headers)
+
+    add_executable(test_support tests/test_support.c)
+    add_executable(test_support_ndebug tests/test_support.c)
+    target_compile_definitions(test_support_ndebug PRIVATE NDEBUG)
+
+    foreach(target IN ITEMS test_headers test_support test_support_ndebug)
+        if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+            if(NOT WIN32)
+                target_link_libraries(${target} PRIVATE m)
+            endif()
+        endif()
+    endforeach()
+
+    foreach(target IN ITEMS test_support test_support_ndebug)
+        add_test(NAME ${target} COMMAND ${target})
+        foreach(failure IN ITEMS condition nan mismatch)
+            add_test(NAME ${target}_reject_${failure} COMMAND ${target} ${failure})
+            set_tests_properties(${target}_reject_${failure} PROPERTIES WILL_FAIL TRUE)
+        endforeach()
+    endforeach()
+
+    add_test(NAME core_dependencies
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_core_dependencies.py")
+    add_test(NAME dependency_scanner
+        COMMAND "${Python3_EXECUTABLE}" -m unittest discover
+            -s "${CMAKE_CURRENT_SOURCE_DIR}/tests" -p "test_*.py" -v)
+endif()
+
+find_program(CLANG_FORMAT NAMES clang-format
+    HINTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin")
+if(CLANG_FORMAT)
+    file(GLOB_RECURSE FORMAT_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.h")
+    add_custom_target(format-check
+        COMMAND "${CLANG_FORMAT}" --dry-run --Werror ${FORMAT_FILES}
+        VERBATIM)
+endif()

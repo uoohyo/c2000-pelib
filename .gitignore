@@ -2,3 +2,15 @@
 /.clangd
 /Debug/
 /Release/
+/build/
+/.venv/
+__pycache__/
+*.pyc
+.metadata/
+.theia/
+.history/
+*.obj
+*.o
+*.lib
+*.a
+*.out
