@@ -7,6 +7,7 @@ The [remake design](remake_design.md) specifies planned complete families, F64 a
 ## Platform and types
 
 - Use C11 and standard `float` for the initial API. Check `FLT_RADIX == 2`, `FLT_MANT_DIG == 24`, and `FLT_MAX_EXP == 128` at compile time.
+- Coefficient design requires binary64 `double` (`DBL_MANT_DIG == 53`, `DBL_MAX_EXP == 1024`). `PELIB_ENABLE_F64` defaults to 1 and must be 0 or 1 consistently in the library and its consumers. Setting it to 0 disables F64 public APIs as they are introduced; it does not remove the F32 coefficient-design requirement.
 - Do not assume `sizeof(float) == 4` or eight-bit bytes. Do not use structure layouts as file, communication, or binary ABI formats.
 - The core uses only standard C and its own headers. It has no TI SDK, register, OS, I/O, dynamic allocation, or hidden mutable global-state dependencies.
 - Express sample periods in seconds, frequencies in Hz, angles in rad, and angular frequencies in rad/s. Callers define physical units and per-unit bases.

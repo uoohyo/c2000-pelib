@@ -4,7 +4,7 @@
 
 The host build produces the static `pelib` library from an explicit C11 source list. Python is used for test tooling and independent reference generation, not by the library. With `BUILD_TESTING=OFF`, CMake does not search for Python or build tests/examples. Unix consumers link the standard math library; `pelib::pelib` propagates that dependency on the validated compilers.
 
-Baseline GNU/Clang core flags include `-Wall -Wextra -Wpedantic -Werror -ffp-contract=off`. Debug and Release use CMake's normal optimization settings; fast-math is not enabled. Coefficient design and some validation expressions use `double`, which is binary64 on the verified hosts. Public numerical storage is binary32 float. Targets with a different double model, math library, byte width, or ABI require independent verification.
+Baseline GNU/Clang core flags include `-Wall -Wextra -Wpedantic -Werror -ffp-contract=off`. Debug and Release use CMake's normal optimization settings; fast-math is not enabled. Coefficient design and some validation expressions use `double`, which is binary64 on the verified hosts. Public numerical storage is binary32 float. A non-binary64 double model is rejected at compile time because the coefficient-design path requires it. Other math libraries, byte widths and ABIs require independent verification. `PELIB_ENABLE_F64` defaults to ON; OFF disables F64 exports without relaxing coefficient-design precision.
 
 The CCS project stores C2000 CGT `25.11.1.LTS`, COFF ABI, and `Debug`/`Release` configurations. These are project settings, not a list of validated platforms. Both configurations use the project root as their source scope, search `include/`, and exclude `tests/`, `examples/`, `build/`, `Debug/`, `Release/`, and `.venv/` from compilation. Keep core implementations in `source/`. Validate C11 support, math functions, language options, ABI, and target MCU before a target build.
 
@@ -109,3 +109,13 @@ clang -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
     -lm -o build/dual_fll_independent
 ./build/dual_fll_independent
 ```
+
+## Numeric build contract checks
+
+The consolidated filter and numeric-format configuration pass Clang Debug/Release and F32-only
+CTest runs (27/27 each). Core-only builds pass with F64 enabled and disabled. Public definitions
+propagate through `pelib::pelib`; direct consumers default to `PELIB_ENABLE_F64=1` and may select 0.
+Compile checks reject invalid option values and deliberately unsupported float/double formats.
+The comparison tests cover opposite `DBL_MAX` values without accepting overflow as equality and
+remain active under `NDEBUG`. These checks establish infrastructure, not completion of the F64
+algorithm families scheduled in the roadmap.

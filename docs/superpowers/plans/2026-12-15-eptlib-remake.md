@@ -1,6 +1,6 @@
 # EPTLIB capability restoration plan
 
-**Status:** implementation in progress; filter consolidation complete.
+**Status:** implementation in progress; filter consolidation and precision infrastructure complete.
 
 **Goal:** Restore all reusable capabilities of the three audited EPTLIB variants, including unused functions, and consolidate every filter implementation into one file pair while preserving independent objects.
 
@@ -21,7 +21,7 @@ Use [numerical foundations](2026-12-15-eptlib-numerical-foundations.md) for imme
 | Order | Work unit | Dependency | Deliverable and verification |
 | --- | --- | --- | --- |
 | 1 | Filter consolidation (complete) | Current baseline | Move all SOGI/FLL/composition declarations and code; delete six files; existing tests and family-header consumers pass |
-| 2 | Precision infrastructure | Consolidation | F32/F64 format/build contract; enabled/disabled F64 header/link checks |
+| 2 | Precision infrastructure (complete) | Consolidation | F32/F64 format/build contract; enabled/disabled F64 header/link checks |
 | 3 | Complete filters | Precision | First-order/APF and band design coverage; both precisions; retain SOGI/FLL; independent gain/phase/stability checks |
 | 4 | Complete sensors | Filters | Correction, offset calibration, NTC and signed ADC decoding; external acquisition |
 | 5 | Complete controllers | Filters/precision | Move PI; independent terms and all controller combinations, bounds and seeds; transition/saturation tests |

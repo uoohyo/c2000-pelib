@@ -6,6 +6,8 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+option(PELIB_ENABLE_F64 "Enable binary64 public numerical APIs" ON)
+
 add_library(pelib STATIC
     source/control_limit.c
     source/control_filter.c
@@ -17,6 +19,7 @@ add_library(pelib STATIC
 add_library(pelib::pelib ALIAS pelib)
 target_include_directories(pelib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(pelib PUBLIC c_std_11)
+target_compile_definitions(pelib PUBLIC PELIB_ENABLE_F64=$<BOOL:${PELIB_ENABLE_F64}>)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(pelib PRIVATE -Wall -Wextra -Wpedantic -Werror -ffp-contract=off)
     if(NOT WIN32)
@@ -35,7 +38,7 @@ if(BUILD_TESTING)
         target_link_libraries(${header}_header PRIVATE pelib::pelib)
     endforeach()
 
-    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter sogi fll sogi_fll frame)
+    set(CONTROL_TESTS limit lpf1 sensor ramp pi filter sogi fll sogi_fll frame precision)
     foreach(module IN LISTS CONTROL_TESTS)
         add_executable(test_${module} tests/test_${module}.c)
         target_link_libraries(test_${module} PRIVATE pelib::pelib)
@@ -75,7 +78,17 @@ if(BUILD_TESTING)
     add_executable(test_support_ndebug tests/test_support.c)
     target_compile_definitions(test_support_ndebug PRIVATE NDEBUG)
 
-    foreach(target IN ITEMS test_headers test_support test_support_ndebug)
+    add_executable(test_precision_ndebug tests/test_precision.c)
+    target_link_libraries(test_precision_ndebug PRIVATE pelib::pelib)
+    target_compile_definitions(test_precision_ndebug PRIVATE NDEBUG)
+    add_test(NAME precision_ndebug COMMAND test_precision_ndebug)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        add_test(NAME precision_build
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_precision_build.py"
+                "${CMAKE_C_COMPILER}" "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    endif()
+
+    foreach(target IN ITEMS test_headers test_support test_support_ndebug test_precision_ndebug)
         if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
             if(NOT WIN32)

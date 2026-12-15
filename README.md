@@ -40,6 +40,8 @@ When changing compilers, use a separate build directory with `-DCMAKE_C_COMPILER
 
 `pelib::pelib` aliases the static `pelib` library (`libpelib.a` on the validated hosts). It publishes the C11 requirement and `include/` path and links the standard math library on the validated Unix toolchains. A consuming CMake target can use `target_link_libraries(my_application PRIVATE pelib::pelib)` after `add_subdirectory`.
 
+The numeric build requires binary32 `float` and binary64 `double`, including for F32 coefficient design. `-DPELIB_ENABLE_F64=OFF` disables F64 APIs as they are introduced; CMake propagates this setting to consumers. Direct builds must use the same definition in all translation units. The default is ON.
+
 Use `-DBUILD_TESTING=OFF` for the library alone; this does not discover Python or build host executables. With testing enabled, run the example using:
 
 ```sh
