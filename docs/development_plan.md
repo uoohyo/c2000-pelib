@@ -15,7 +15,7 @@ These repository documents are the current planning authority. The original EPT 
 
 ## Milestones
 
-Version labels are implementation milestones, not published tags or release dates. The v0.2 numerical foundation is complete: consolidated dual-precision filters, full P/I/D and P/PI/PD/PID, sensor conversion/calibration/NTC/ADC decoding, limits, maps/constants, ramp, frames and angles. All v0.2 inventory entries identify numerical replacements or explicit application acquisition responsibilities. Clang/GCC and precision gates pass as recorded in [portability](portability.md). v0.3–v0.5 remain in progress; hardware acquisition is an application boundary, not a claimed host-test result.
+Version labels are implementation milestones, not published tags or release dates. The v0.2 numerical foundation is complete: consolidated dual-precision filters, full P/I/D and P/PI/PD/PID, sensor conversion/calibration/NTC/ADC decoding, limits, maps/constants, ramp, frames and angles. All v0.2 inventory entries identify numerical replacements or explicit application acquisition responsibilities. Clang/GCC and precision gates pass as recorded in [portability](portability.md). The v0.3 synchronization/modulation milestone is also complete: independent sequence extraction, optional DSOGI-FLL, basic/SRF/SOGI/DSRF PLL, both SVPWM input forms, third-harmonic injection and timer compare counts. Clang/GCC pass 71/71 tests and F64 OFF passes 45/45. v0.4–v0.5 remain in progress; hardware acquisition is an application boundary, not a claimed host-test result.
 
 | Milestone | Required scope | Exit condition |
 | --- | --- | --- |

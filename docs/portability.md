@@ -162,3 +162,19 @@ All six CSV fixtures reproduce byte-for-byte using the four reference generators
 The [I/O integration contract](io_integration.md) assigns ADC/NTC register, trigger and
 transport behavior to the application. No CCS build, MCU timing or physical acquisition
 has been validated by these host checks.
+
+
+## Synchronization and modulation verification
+
+On 2026-12-15, source `abc3480` passes 71/71 tests in Clang Debug, Release and
+AddressSanitizer/UndefinedBehaviorSanitizer, and 45/45 with F64 disabled. GCC 14.4.0
+in the pinned Linux aarch64 image passes 71/71 in both Debug and Release. These checks
+include independent sequence extraction, optional DSOGI-FLL, basic/SRF/SOGI/DSRF PLL,
+cached sequence decoupling, SVPWM, third-harmonic injection and timer compare counts.
+
+Core-only ON/OFF builds discover no Python. Independent headers, disabled F64 declaration
+visibility and absence of F64 archive exports pass. A direct compiler consumer links and
+runs the basic PLL, rotating SVPWM and count conversion against either core archive.
+All nine CSV fixtures from seven reference generators reproduce byte-for-byte. The pinned
+formatter and dependency checks pass. Target compilation, physical I/O and timing are
+outside these host results.
