@@ -11,7 +11,7 @@
 #include <string.h>
 
 // Library
-#include "pelib/pelib_pi.h"
+#include "pelib/pelib_pid.h"
 
 // Test support
 #include "test_support.h"

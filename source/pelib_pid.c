@@ -1,5 +1,5 @@
 /*!
- * @file pelib_pi.c
+ * @file pelib_pid.c
  * @author uoohyo
  * @date 2026-12-15
  * @brief PI integration with conditional anti-windup and atomic updates.
@@ -11,7 +11,7 @@
 
 // Library
 #include "pelib/pelib_limit.h"
-#include "pelib/pelib_pi.h"
+#include "pelib/pelib_pid.h"
 
 CONTROL_STATUS initPiF32(f32PiState* pstState, const f32PiConfig* pstConfig)
 {

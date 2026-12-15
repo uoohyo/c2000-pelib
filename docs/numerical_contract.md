@@ -243,3 +243,5 @@ combines them, discards the two trailing padding bits and decodes the remaining 
 Bits above bit 9 in either receive word are invalid; padding bits may have either value.
 Word acquisition, channel order, readiness, pin timing and SPI errors belong to the application.
 The decoder uses explicit masks/shifts and does not depend on compiler bit-field layout.
+
+Controller declarations are provided by `pelib/pelib_pid.h`; simple PI keeps its documented configuration and update equations.

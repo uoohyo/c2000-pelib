@@ -1,12 +1,12 @@
 /*!
- * @file pelib_pi.h
+ * @file pelib_pid.h
  * @author uoohyo
  * @date 2026-12-15
  * @brief Pi object configuration and lifecycle.
  */
 
-#ifndef PELIB_PI_H
-#define PELIB_PI_H
+#ifndef PELIB_PID_H
+#define PELIB_PID_H
 
 // Library
 #include "pelib_status.h"
@@ -61,4 +61,4 @@ CONTROL_STATUS resetPiF32(f32PiState* pstState);
  */
 CONTROL_STATUS stepPiF32(f32PiState* pstState, float f32Error, float* pf32Output);
 
-#endif // PELIB_PI_H
+#endif // PELIB_PID_H

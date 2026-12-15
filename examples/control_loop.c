@@ -11,7 +11,7 @@
 
 // Library
 #include "pelib/pelib_limit.h"
-#include "pelib/pelib_pi.h"
+#include "pelib/pelib_pid.h"
 #include "pelib/pelib_sensor.h"
 
 // Example

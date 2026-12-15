@@ -13,7 +13,7 @@ add_library(pelib STATIC
     source/pelib_filter.c
     source/pelib_sensor.c
     source/pelib_ramp.c
-    source/pelib_pi.c
+    source/pelib_pid.c
     source/pelib_frame.c
 )
 add_library(pelib::pelib ALIAS pelib)
@@ -31,7 +31,7 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-    foreach(header IN ITEMS pelib_status pelib_limit pelib_filter pelib_sensor pelib_ramp pelib_pi pelib_frame)
+    foreach(header IN ITEMS pelib_status pelib_limit pelib_filter pelib_sensor pelib_ramp pelib_pid pelib_frame)
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c"
             "#include \"pelib/${header}.h\"\n#include \"pelib/${header}.h\"\n")
         add_library(${header}_header OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${header}_header.c")
