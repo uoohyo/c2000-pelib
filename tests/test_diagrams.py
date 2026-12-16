@@ -46,6 +46,21 @@ class DiagramTests(unittest.TestCase):
             self.assertEqual(module.module_dependencies(root), [
                 ("pelib_sensor", "pelib_filter"), ("pelib_sensor", "pelib_limit")])
 
+    def test_control_images_are_attached_to_api_comments_in_both_precisions(self):
+        module = load_tool("render_diagrams")
+        images = module.inline_images()
+        figures = {path.name.replace(".dot", ".svg")
+                   for path in (ROOT / "docs/doxygen/diagrams").glob("*.dot")}
+        self.assertEqual(set(images.values()), figures)
+        for name, image in images.items():
+            if name.endswith("F32"):
+                self.assertEqual(images[name[:-3] + "F64"], image)
+        module = load_tool("build_docs")
+        comment = "/*! @fn stepExampleF32\n * @brief Example.\n * @details\n * @image html pid.svg\n */"
+        translated = module.rewrite_comments(comment, lambda prose: "설명.")
+        self.assertIn("@image html pid.svg", translated)
+        self.assertIn("@details", translated)
+
     def test_all_modules_and_figures_are_documented_in_both_languages(self):
         expected = {path.stem for path in (ROOT / "docs/doxygen/diagrams").glob("*.dot")}
         expected |= {"modules", "owns_sensor", "owns_filter", "owns_pid", "owns_pll"}

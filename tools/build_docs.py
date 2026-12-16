@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 from check_ccs import build_variants, public_functions
 from collect_results import read_tests
-from render_diagrams import render_diagrams
+from render_diagrams import render_diagrams, validate_inline_diagrams
 from build_pdf import build_pdf
 
 
@@ -169,7 +169,7 @@ class Links(HTMLParser):
             self.anchors.add(attrs["id"])
         if tag == "a" and "name" in attrs:
             self.anchors.add(attrs["name"])
-        for attribute in ("href", "src"):
+        for attribute in (("href", "src", "data") if tag == "object" else ("href", "src")):
             if attribute in attrs:
                 self.links.append(attrs[attribute])
 
@@ -204,6 +204,7 @@ def main():
     work = output.parent / (output.name + "-inputs")
     diagrams = render_diagrams(work / "diagrams")
     pdfs = []
+    inline_evidence = {}
     for language, doxygen_language in (("en", "English"), ("ko", "Korean")):
         inputs = work / language
         inputs.mkdir(parents=True, exist_ok=True)
@@ -218,13 +219,14 @@ def main():
         shutil.copytree(work / "diagrams", output / language / "diagrams")
         (inputs / "results.md").write_text(results_page(hosts, ccs, language), encoding="utf-8")
         config = (ROOT / "docs/doxygen/Doxyfile").read_text()
-        config += (f'\nINPUT = "{inputs}"\nOUTPUT_DIRECTORY = "{output / language}"\n'
+        config += (f'\nIMAGE_PATH = "{work / "diagrams"}"\nINPUT = "{inputs}"\nOUTPUT_DIRECTORY = "{output / language}"\n'
                    f'USE_MDFILE_AS_MAINPAGE = "{inputs / "index.md"}"\n'
                    f'OUTPUT_LANGUAGE = {doxygen_language}\nPROJECT_NUMBER = {args.revision[:12]}\n'
                    f'GENERATE_TAGFILE = "{work / (language + ".tag")}"\n')
         config_path = work / f"Doxyfile.{language}"
         config_path.write_text(config, encoding="utf-8")
         subprocess.run(["doxygen", str(config_path)], check=True, cwd=ROOT)
+        inline_evidence[language] = validate_inline_diagrams(output / language, work / (language + ".tag"))
     inventory = api_inventory(work / "en.tag")
     if inventory != api_inventory(work / "ko.tag"):
         raise ValueError("English and Korean API inventories differ")
@@ -257,6 +259,7 @@ def main():
     manifest = {"revision": args.revision,
                 "doxygen": subprocess.check_output(["doxygen", "--version"], text=True).strip(),
                 "translated_descriptions": len(catalog), "diagrams": diagrams, "pdfs": pdfs,
+                "inline_diagrams": inline_evidence,
                 "public_functions": len(public_functions()), "host_configurations": sorted(hosts),
                 "target": {key: value for key, value in ccs.items() if key not in ("functions", "variants")},
                 "variants": [{key: value for key, value in variant.items() if key != "functions"}

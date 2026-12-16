@@ -32,6 +32,8 @@ typedef struct
  * @param[in] f32DcLink Finite positive DC-link voltage in the same units.
  * @param[out] pstOutput Separate normalized duties; zero vector is centered; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html svpwm.svg "spaceVectorStationaryF32"
  */
 CONTROL_STATUS spaceVectorStationaryF32(const f32Stationary* pstInput, float f32DcLink,
                                         f32Duty3* pstOutput);
@@ -44,6 +46,8 @@ CONTROL_STATUS spaceVectorStationaryF32(const f32Stationary* pstInput, float f32
  * @param[in] f32DcLink Finite positive DC-link voltage in the same units.
  * @param[out] pstOutput Separate normalized duties, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html svpwm.svg "spaceVectorRotatingF32"
  */
 CONTROL_STATUS spaceVectorRotatingF32(const f32Rotating* pstInput, float f32AngleRad,
                                       float f32DcLink, f32Duty3* pstOutput);
@@ -55,6 +59,8 @@ CONTROL_STATUS spaceVectorRotatingF32(const f32Rotating* pstInput, float f32Angl
  * @param[in] f32DcLink Finite positive DC-link voltage in the same units.
  * @param[out] pstOutput Separate normalized duties; zero vector is centered; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html svpwm.svg "thirdHarmonicInjectionF32"
  */
 CONTROL_STATUS thirdHarmonicInjectionF32(const f32Stationary* pstInput, float f32DcLink,
                                          f32Duty3* pstOutput);
@@ -79,6 +85,8 @@ typedef struct
  * @param[in] f64DcLink Finite positive DC-link voltage in the same units.
  * @param[out] pstOutput Separate normalized duties; zero vector is centered; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html svpwm.svg "spaceVectorStationaryF64"
  */
 CONTROL_STATUS spaceVectorStationaryF64(const f64Stationary* pstInput, double f64DcLink,
                                         f64Duty3* pstOutput);
@@ -91,6 +99,8 @@ CONTROL_STATUS spaceVectorStationaryF64(const f64Stationary* pstInput, double f6
  * @param[in] f64DcLink Finite positive DC-link voltage in the same units.
  * @param[out] pstOutput Separate normalized duties, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html svpwm.svg "spaceVectorRotatingF64"
  */
 CONTROL_STATUS spaceVectorRotatingF64(const f64Rotating* pstInput, double f64AngleRad,
                                       double f64DcLink, f64Duty3* pstOutput);
@@ -102,6 +112,8 @@ CONTROL_STATUS spaceVectorRotatingF64(const f64Rotating* pstInput, double f64Ang
  * @param[in] f64DcLink Finite positive DC-link voltage in the same units.
  * @param[out] pstOutput Separate normalized duties; zero vector is centered; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html svpwm.svg "thirdHarmonicInjectionF64"
  */
 CONTROL_STATUS thirdHarmonicInjectionF64(const f64Stationary* pstInput, double f64DcLink,
                                          f64Duty3* pstOutput);

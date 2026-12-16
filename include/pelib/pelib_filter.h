@@ -51,6 +51,8 @@ CONTROL_STATUS resetLpf1F32(f32Lpf1State* pstState);
  * @param[in] f32Input Finite input in application-defined units.
  * @param[out] pf32Output Filtered value; must not overlap the state.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html lpf.svg "stepLpf1F32"
  */
 CONTROL_STATUS stepLpf1F32(f32Lpf1State* pstState, float f32Input, float* pf32Output);
 
@@ -107,6 +109,8 @@ CONTROL_STATUS initAllpassFirstOrderF32(f32FirstOrderState* pstState, float f32C
  * @param[in] f32Input Finite input sample.
  * @param[out] pf32Output Filtered result, separate from state storage.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html first_order.svg "stepFirstOrderF32"
  */
 CONTROL_STATUS stepFirstOrderF32(f32FirstOrderState* pstState, float f32Input, float* pf32Output);
 
@@ -302,6 +306,8 @@ CONTROL_STATUS resetBiquadF32(f32BiquadState* pstState);
  * @param[in] f32Input Finite input in the same units as the output.
  * @param[out] pf32Output Separate output storage; preserved with state on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html biquad.svg "stepBiquadF32"
  */
 CONTROL_STATUS stepBiquadF32(f32BiquadState* pstState, float f32Input, float* pf32Output);
 
@@ -370,6 +376,8 @@ CONTROL_STATUS resetSogiF32(f32SogiState* pstState);
  * @param[in] f32Input Finite input sample.
  * @param[out] pstOutput Signal pair, separate from state storage.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sogi.svg "stepSogiF32"
  */
 CONTROL_STATUS stepSogiF32(f32SogiState* pstState, float f32Input, f32SogiOutput* pstOutput);
 
@@ -442,6 +450,8 @@ CONTROL_STATUS resetFllF32(f32FllState* pstState);
  * For lagging SOGI quadrature use (input-inPhase)*quadrature and inPhase^2+quadrature^2.
  * Multiple axes may supply weighted sums using the same weights for both inputs.
  * This function does not execute, retune, or reset a signal filter.
+ * @details
+ * @image html fll.svg "stepFllF32"
  */
 CONTROL_STATUS stepFllF32(f32FllState* pstState, float f32ErrorProductPu2, float f32SignalPowerPu2,
                           f32FllOutput* pstOutput);
@@ -504,6 +514,8 @@ CONTROL_STATUS resetSogiFllF32(f32SogiFllState* pstState);
  * @param[in] f32InputPu Finite input normalized by the application's reference amplitude.
  * @param[out] pstOutput Current signals and next frequency, separate from state storage.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sogi_fll.svg "stepSogiFllF32"
  */
 CONTROL_STATUS stepSogiFllF32(f32SogiFllState* pstState, float f32InputPu,
                               f32SogiFllOutput* pstOutput);
@@ -524,6 +536,8 @@ typedef struct
  * @param[in] pstBeta Finite beta-axis SOGI outputs using the same units.
  * @param[out] pstOutput Separate sequence values, preserved on failure.
  * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ * @details
+ * @image html dsogi_fll.svg "extractSequenceF32"
  */
 CONTROL_STATUS extractSequenceF32(const f32SogiOutput* pstAlpha, const f32SogiOutput* pstBeta,
                                   f32SequenceOutput* pstOutput);
@@ -575,6 +589,8 @@ CONTROL_STATUS resetDsogiFllF32(f32DsogiFllState* pstState);
  * @param[in] f32BetaPu Finite beta-axis sample using the same base.
  * @param[out] pstOutput Separate result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html dsogi_fll.svg "stepDsogiFllF32"
  */
 CONTROL_STATUS stepDsogiFllF32(f32DsogiFllState* pstState, float f32AlphaPu, float f32BetaPu,
                                f32DsogiFllOutput* pstOutput);
@@ -617,6 +633,8 @@ CONTROL_STATUS resetLpf1F64(f64Lpf1State* pstState);
  * @param[in] f64Input Finite input in application-defined units.
  * @param[out] pf64Output Filtered value; must not overlap the state.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html lpf.svg "stepLpf1F64"
  */
 CONTROL_STATUS stepLpf1F64(f64Lpf1State* pstState, double f64Input, double* pf64Output);
 
@@ -673,6 +691,8 @@ CONTROL_STATUS initAllpassFirstOrderF64(f64FirstOrderState* pstState, double f64
  * @param[in] f64Input Finite input sample.
  * @param[out] pf64Output Filtered result, separate from state storage.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html first_order.svg "stepFirstOrderF64"
  */
 CONTROL_STATUS stepFirstOrderF64(f64FirstOrderState* pstState, double f64Input, double* pf64Output);
 
@@ -868,6 +888,8 @@ CONTROL_STATUS resetBiquadF64(f64BiquadState* pstState);
  * @param[in] f64Input Finite input in the same units as the output.
  * @param[out] pf64Output Separate output storage; preserved with state on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html biquad.svg "stepBiquadF64"
  */
 CONTROL_STATUS stepBiquadF64(f64BiquadState* pstState, double f64Input, double* pf64Output);
 
@@ -936,6 +958,8 @@ CONTROL_STATUS resetSogiF64(f64SogiState* pstState);
  * @param[in] f64Input Finite input sample.
  * @param[out] pstOutput Signal pair, separate from state storage.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sogi.svg "stepSogiF64"
  */
 CONTROL_STATUS stepSogiF64(f64SogiState* pstState, double f64Input, f64SogiOutput* pstOutput);
 
@@ -1008,6 +1032,8 @@ CONTROL_STATUS resetFllF64(f64FllState* pstState);
  * For lagging SOGI quadrature use (input-inPhase)*quadrature and inPhase^2+quadrature^2.
  * Multiple axes may supply weighted sums using the same weights for both inputs.
  * This function does not execute, retune, or reset a signal filter.
+ * @details
+ * @image html fll.svg "stepFllF64"
  */
 CONTROL_STATUS stepFllF64(f64FllState* pstState, double f64ErrorProductPu2,
                           double f64SignalPowerPu2, f64FllOutput* pstOutput);
@@ -1070,6 +1096,8 @@ CONTROL_STATUS resetSogiFllF64(f64SogiFllState* pstState);
  * @param[in] f64InputPu Finite input normalized by the application's reference amplitude.
  * @param[out] pstOutput Current signals and next frequency, separate from state storage.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sogi_fll.svg "stepSogiFllF64"
  */
 CONTROL_STATUS stepSogiFllF64(f64SogiFllState* pstState, double f64InputPu,
                               f64SogiFllOutput* pstOutput);
@@ -1090,6 +1118,8 @@ typedef struct
  * @param[in] pstBeta Finite beta-axis SOGI outputs using the same units.
  * @param[out] pstOutput Separate sequence values, preserved on failure.
  * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ * @details
+ * @image html dsogi_fll.svg "extractSequenceF64"
  */
 CONTROL_STATUS extractSequenceF64(const f64SogiOutput* pstAlpha, const f64SogiOutput* pstBeta,
                                   f64SequenceOutput* pstOutput);
@@ -1141,6 +1171,8 @@ CONTROL_STATUS resetDsogiFllF64(f64DsogiFllState* pstState);
  * @param[in] f64BetaPu Finite beta-axis sample using the same base.
  * @param[out] pstOutput Separate result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html dsogi_fll.svg "stepDsogiFllF64"
  */
 CONTROL_STATUS stepDsogiFllF64(f64DsogiFllState* pstState, double f64AlphaPu, double f64BetaPu,
                                f64DsogiFllOutput* pstOutput);

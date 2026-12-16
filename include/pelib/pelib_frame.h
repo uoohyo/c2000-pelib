@@ -47,6 +47,8 @@ typedef struct
  * @param[in] pstInput Finite phase quantities.
  * @param[out] pstOutput Separate stationary result with zero=(a+b+c)/3.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "clarkeF32"
  */
 CONTROL_STATUS clarkeF32(const f32ThreePhase* pstInput, f32Stationary* pstOutput);
 
@@ -56,6 +58,8 @@ CONTROL_STATUS clarkeF32(const f32ThreePhase* pstInput, f32Stationary* pstOutput
  * @param[in] pstInput Finite stationary quantities.
  * @param[out] pstOutput Separate three-phase result.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "inverseClarkeF32"
  */
 CONTROL_STATUS inverseClarkeF32(const f32Stationary* pstInput, f32ThreePhase* pstOutput);
 
@@ -67,6 +71,8 @@ CONTROL_STATUS inverseClarkeF32(const f32Stationary* pstInput, f32ThreePhase* ps
  * @param[in] f32AngleRad Finite angle in radians from alpha toward beta.
  * @param[out] pstOutput Separate rotating result; zero sequence unchanged.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "parkF32"
  */
 CONTROL_STATUS parkF32(const f32Stationary* pstInput, float f32AngleRad, f32Rotating* pstOutput);
 
@@ -77,6 +83,8 @@ CONTROL_STATUS parkF32(const f32Stationary* pstInput, float f32AngleRad, f32Rota
  * @param[in] f32AngleRad Finite angle in radians from alpha toward beta.
  * @param[out] pstOutput Separate stationary result; zero sequence unchanged.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "inverseParkF32"
  */
 CONTROL_STATUS inverseParkF32(const f32Rotating* pstInput, float f32AngleRad,
                               f32Stationary* pstOutput);
@@ -264,6 +272,8 @@ typedef struct
  * @param[in] f32SampleTimeSec Finite positive sample period.
  * @param[out] pstOutput Separate angle value, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html frame.svg "stepAngleF32"
  */
 CONTROL_STATUS stepAngleF32(const f32Angle* pstInput, float f32SampleTimeSec, f32Angle* pstOutput);
 
@@ -344,6 +354,8 @@ typedef struct
  * @param[in] pstInput Finite phase quantities.
  * @param[out] pstOutput Separate stationary result with zero=(a+b+c)/3.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "clarkeF64"
  */
 CONTROL_STATUS clarkeF64(const f64ThreePhase* pstInput, f64Stationary* pstOutput);
 
@@ -353,6 +365,8 @@ CONTROL_STATUS clarkeF64(const f64ThreePhase* pstInput, f64Stationary* pstOutput
  * @param[in] pstInput Finite stationary quantities.
  * @param[out] pstOutput Separate three-phase result.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "inverseClarkeF64"
  */
 CONTROL_STATUS inverseClarkeF64(const f64Stationary* pstInput, f64ThreePhase* pstOutput);
 
@@ -364,6 +378,8 @@ CONTROL_STATUS inverseClarkeF64(const f64Stationary* pstInput, f64ThreePhase* ps
  * @param[in] f64AngleRad Finite angle in radians from alpha toward beta.
  * @param[out] pstOutput Separate rotating result; zero sequence unchanged.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "parkF64"
  */
 CONTROL_STATUS parkF64(const f64Stationary* pstInput, double f64AngleRad, f64Rotating* pstOutput);
 
@@ -374,6 +390,8 @@ CONTROL_STATUS parkF64(const f64Stationary* pstInput, double f64AngleRad, f64Rot
  * @param[in] f64AngleRad Finite angle in radians from alpha toward beta.
  * @param[out] pstOutput Separate stationary result; zero sequence unchanged.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html frame.svg "inverseParkF64"
  */
 CONTROL_STATUS inverseParkF64(const f64Rotating* pstInput, double f64AngleRad,
                               f64Stationary* pstOutput);
@@ -561,6 +579,8 @@ typedef struct
  * @param[in] f64SampleTimeSec Finite positive sample period.
  * @param[out] pstOutput Separate angle value, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html frame.svg "stepAngleF64"
  */
 CONTROL_STATUS stepAngleF64(const f64Angle* pstInput, double f64SampleTimeSec, f64Angle* pstOutput);
 

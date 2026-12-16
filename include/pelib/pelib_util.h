@@ -96,6 +96,8 @@
  * @param[in] i16OutputEnd Output at inputEnd; may equal outputStart.
  * @param[out] pi16Output Mapped value; the complete affine result is truncated toward zero.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "mapI16"
  */
 CONTROL_STATUS mapI16(int16_t i16Input, int16_t i16InputStart, int16_t i16InputEnd,
                       int16_t i16OutputStart, int16_t i16OutputEnd, int16_t* pi16Output);
@@ -110,6 +112,8 @@ CONTROL_STATUS mapI16(int16_t i16Input, int16_t i16InputStart, int16_t i16InputE
  * @param[in] i32OutputEnd Output at inputEnd; may equal outputStart.
  * @param[out] pi32Output Mapped value; the complete affine result is truncated toward zero.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "mapI32"
  */
 CONTROL_STATUS mapI32(int32_t i32Input, int32_t i32InputStart, int32_t i32InputEnd,
                       int32_t i32OutputStart, int32_t i32OutputEnd, int32_t* pi32Output);
@@ -124,6 +128,8 @@ CONTROL_STATUS mapI32(int32_t i32Input, int32_t i32InputStart, int32_t i32InputE
  * @param[in] u16OutputEnd Output at inputEnd; may equal outputStart.
  * @param[out] pu16Output Mapped value; the complete affine result is truncated toward zero.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "mapU16"
  */
 CONTROL_STATUS mapU16(uint16_t u16Input, uint16_t u16InputStart, uint16_t u16InputEnd,
                       uint16_t u16OutputStart, uint16_t u16OutputEnd, uint16_t* pu16Output);
@@ -138,6 +144,8 @@ CONTROL_STATUS mapU16(uint16_t u16Input, uint16_t u16InputStart, uint16_t u16Inp
  * @param[in] u32OutputEnd Output at inputEnd; may equal outputStart.
  * @param[out] pu32Output Mapped value; the complete affine result is truncated toward zero.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "mapU32"
  */
 CONTROL_STATUS mapU32(uint32_t u32Input, uint32_t u32InputStart, uint32_t u32InputEnd,
                       uint32_t u32OutputStart, uint32_t u32OutputEnd, uint32_t* pu32Output);
@@ -152,6 +160,8 @@ CONTROL_STATUS mapU32(uint32_t u32Input, uint32_t u32InputStart, uint32_t u32Inp
  * @param[in] f32OutputEnd Output at inputEnd; may equal outputStart.
  * @param[out] pf32Output Mapped value.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "mapF32"
  */
 CONTROL_STATUS mapF32(float f32Input, float f32InputStart, float f32InputEnd, float f32OutputStart,
                       float f32OutputEnd, float* pf32Output);
@@ -168,6 +178,8 @@ CONTROL_STATUS mapF32(float f32Input, float f32InputStart, float f32InputEnd, fl
  * @param[in] f64OutputEnd Output at inputEnd; may equal outputStart.
  * @param[out] pf64Output Mapped value.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "mapF64"
  */
 CONTROL_STATUS mapF64(double f64Input, double f64InputStart, double f64InputEnd,
                       double f64OutputStart, double f64OutputEnd, double* pf64Output);
@@ -209,6 +221,8 @@ CONTROL_STATUS quantizeI64ToU32(int64_t i64Input, int64_t i64Min, int64_t i64Max
  * @param[in] u32MaxCode Code at the upper endpoint; lower endpoint maps to zero.
  * @param[out] pu32Code Code rounded toward zero, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "quantizeF32ToU32"
  */
 CONTROL_STATUS quantizeF32ToU32(float f32Input, float f32Min, float f32Max, uint32_t u32MaxCode,
                                 uint32_t* pu32Code);
@@ -224,6 +238,8 @@ CONTROL_STATUS quantizeF32ToU32(float f32Input, float f32Min, float f32Max, uint
  * @param[in] u32MaxCode Code at the upper endpoint; lower endpoint maps to zero.
  * @param[out] pu32Code Code rounded toward zero, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR; failure preserves output.
+ * @details
+ * @image html util.svg "quantizeF64ToU32"
  */
 CONTROL_STATUS quantizeF64ToU32(double f64Input, double f64Min, double f64Max, uint32_t u32MaxCode,
                                 uint32_t* pu32Code);

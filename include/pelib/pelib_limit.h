@@ -19,6 +19,8 @@
  * @param[in] f32Max Inclusive upper bound.
  * @param[out] pf32Output Result; preserved on failure. Must not be NULL.
  * @return CONTROL_OK, or CONTROL_INVALID_ARGUMENT for invalid input or bounds.
+ * @details
+ * @image html limit.svg "limitF32"
  */
 CONTROL_STATUS limitF32(float f32Input, float f32Min, float f32Max, float* pf32Output);
 
@@ -29,6 +31,8 @@ CONTROL_STATUS limitF32(float f32Input, float f32Min, float f32Max, float* pf32O
  * @param[in] f32Max Finite upper bound in input units.
  * @param[out] pf32Output Result, preserved on failure.
  * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ * @details
+ * @image html limit.svg "limitUpperF32"
  */
 CONTROL_STATUS limitUpperF32(float f32Input, float f32Max, float* pf32Output);
 
@@ -39,6 +43,8 @@ CONTROL_STATUS limitUpperF32(float f32Input, float f32Max, float* pf32Output);
  * @param[in] f32Min Finite lower bound in input units.
  * @param[out] pf32Output Result, preserved on failure.
  * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ * @details
+ * @image html limit.svg "limitLowerF32"
  */
 CONTROL_STATUS limitLowerF32(float f32Input, float f32Min, float* pf32Output);
 
@@ -51,6 +57,8 @@ CONTROL_STATUS limitLowerF32(float f32Input, float f32Min, float* pf32Output);
  * @param[out] pf32Output Wrapped scalar, preserved on failure; a rounded upper endpoint maps to
  * lower.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unrepresentable width.
+ * @details
+ * @image html limit.svg "wrapF32"
  */
 CONTROL_STATUS wrapF32(float f32Input, float f32Lower, float f32Upper, float* pf32Output);
 
@@ -64,6 +72,8 @@ CONTROL_STATUS wrapF32(float f32Input, float f32Lower, float f32Upper, float* pf
  * @param[in] f64Max Inclusive upper bound.
  * @param[out] pf64Output Result; preserved on failure. Must not be NULL.
  * @return CONTROL_OK, or CONTROL_INVALID_ARGUMENT for invalid input or bounds.
+ * @details
+ * @image html limit.svg "limitF64"
  */
 CONTROL_STATUS limitF64(double f64Input, double f64Min, double f64Max, double* pf64Output);
 
@@ -74,6 +84,8 @@ CONTROL_STATUS limitF64(double f64Input, double f64Min, double f64Max, double* p
  * @param[in] f64Max Finite upper bound in input units.
  * @param[out] pf64Output Result, preserved on failure.
  * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ * @details
+ * @image html limit.svg "limitUpperF64"
  */
 CONTROL_STATUS limitUpperF64(double f64Input, double f64Max, double* pf64Output);
 
@@ -84,6 +96,8 @@ CONTROL_STATUS limitUpperF64(double f64Input, double f64Max, double* pf64Output)
  * @param[in] f64Min Finite lower bound in input units.
  * @param[out] pf64Output Result, preserved on failure.
  * @return CONTROL_OK or CONTROL_INVALID_ARGUMENT.
+ * @details
+ * @image html limit.svg "limitLowerF64"
  */
 CONTROL_STATUS limitLowerF64(double f64Input, double f64Min, double* pf64Output);
 
@@ -96,6 +110,8 @@ CONTROL_STATUS limitLowerF64(double f64Input, double f64Min, double* pf64Output)
  * @param[out] pf64Output Wrapped scalar, preserved on failure; a rounded upper endpoint maps to
  * lower.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR for unrepresentable width.
+ * @details
+ * @image html limit.svg "wrapF64"
  */
 CONTROL_STATUS wrapF64(double f64Input, double f64Lower, double f64Upper, double* pf64Output);
 

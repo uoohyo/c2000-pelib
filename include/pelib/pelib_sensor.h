@@ -72,6 +72,8 @@ CONTROL_STATUS resetSensorF32(f32SensorState* pstState);
  * @param[in] f32Input Finite decoded input; acquisition and sample validity belong to the caller.
  * @param[out] pstOutput Separate output storage; both values and state are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sensor.svg "stepSensorF32"
  */
 CONTROL_STATUS stepSensorF32(f32SensorState* pstState, float f32Input, f32SensorOutput* pstOutput);
 
@@ -143,6 +145,8 @@ CONTROL_STATUS resetSensorOffsetF32(f32SensorOffsetState* pstState);
  * @param[in] f32Input Finite sample in raw input units, also required after completion.
  * @param[out] pstOutput Separate output storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sensor.svg "stepSensorOffsetF32"
  */
 CONTROL_STATUS stepSensorOffsetF32(f32SensorOffsetState* pstState, float f32Input,
                                    f32SensorOffsetOutput* pstOutput);
@@ -168,6 +172,8 @@ typedef struct
  * @param[in] f32Voltage Finite voltage strictly between zero and supply.
  * @param[out] pf32ResistanceOhm Positive resistance; separate storage, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sensor.svg "computeNtcResistanceF32"
  */
 CONTROL_STATUS computeNtcResistanceF32(float f32SupplyVoltage, float f32SeriesResistanceOhm,
                                        float f32Voltage, float* pf32ResistanceOhm);
@@ -179,6 +185,8 @@ CONTROL_STATUS computeNtcResistanceF32(float f32SupplyVoltage, float f32SeriesRe
  * @param[in] f32Voltage Finite voltage strictly between zero and supply.
  * @param[out] pf32TemperatureC Celsius temperature; separate storage, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR for invalid model results.
+ * @details
+ * @image html sensor.svg "convertNtcF32"
  */
 CONTROL_STATUS convertNtcF32(const f32NtcConfig* pstConfig, float f32Voltage,
                              float* pf32TemperatureC);
@@ -243,6 +251,8 @@ CONTROL_STATUS resetSensorF64(f64SensorState* pstState);
  * @param[in] f64Input Finite decoded input; acquisition and sample validity belong to the caller.
  * @param[out] pstOutput Separate output storage; both values and state are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sensor.svg "stepSensorF64"
  */
 CONTROL_STATUS stepSensorF64(f64SensorState* pstState, double f64Input, f64SensorOutput* pstOutput);
 
@@ -314,6 +324,8 @@ CONTROL_STATUS resetSensorOffsetF64(f64SensorOffsetState* pstState);
  * @param[in] f64Input Finite sample in raw input units, also required after completion.
  * @param[out] pstOutput Separate output storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sensor.svg "stepSensorOffsetF64"
  */
 CONTROL_STATUS stepSensorOffsetF64(f64SensorOffsetState* pstState, double f64Input,
                                    f64SensorOffsetOutput* pstOutput);
@@ -340,6 +352,8 @@ typedef struct
  * @param[in] f64Voltage Finite voltage strictly between zero and supply.
  * @param[out] pf64ResistanceOhm Positive resistance; separate storage, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html sensor.svg "computeNtcResistanceF64"
  */
 CONTROL_STATUS computeNtcResistanceF64(double f64SupplyVoltage, double f64SeriesResistanceOhm,
                                        double f64Voltage, double* pf64ResistanceOhm);
@@ -351,6 +365,8 @@ CONTROL_STATUS computeNtcResistanceF64(double f64SupplyVoltage, double f64Series
  * @param[in] f64Voltage Finite voltage strictly between zero and supply.
  * @param[out] pf64TemperatureC Celsius temperature; separate storage, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR for invalid model results.
+ * @details
+ * @image html sensor.svg "convertNtcF64"
  */
 CONTROL_STATUS convertNtcF64(const f64NtcConfig* pstConfig, double f64Voltage,
                              double* pf64TemperatureC);

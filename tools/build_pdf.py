@@ -25,6 +25,7 @@ def build_pdf(site, tagfile, destination, language, revision):
         raise ValueError("Duplicate PDF chapters")
     bodies = []
     toc = []
+    figure_count = 0
     for filename in pages:
         source = BeautifulSoup((site / filename).read_text(encoding="utf-8"), "html.parser")
         title = source.select_one(".header .title")
@@ -33,7 +34,7 @@ def build_pdf(site, tagfile, destination, language, revision):
             raise ValueError(f"Missing printable Doxygen content: {filename}")
         prefix = Path(filename).stem
         # Doxygen repeats declarations and brief prose before the full member contracts.
-        for redundant in body.select(".memberdecls, .dynheader, .dyncontent, .permalink"):
+        for redundant in body.select(".memberdecls, .permalink"):
             redundant.decompose()
         for anchor in body.select("a[name]"):
             anchor["id"] = anchor.get("id", anchor["name"])
@@ -51,6 +52,11 @@ def build_pdf(site, tagfile, destination, language, revision):
                 link["href"] = "https://uoohyo.github.io/c2000-pelib/" + target[3:]
             else:
                 raise ValueError(f"Unmapped PDF link: {filename}: {link['href']}")
+        figure_count += len(body.select('img[src], iframe[src$=".svg"], object[data$=".svg"]'))
+        for frame in body.select('iframe[src$=".svg"], object[data$=".svg"]'):
+            image = source.new_tag("img", src=frame.get("src", frame.get("data")))
+            image["alt"] = "Doxygen relationship graph"
+            frame.replace_with(image)
         for image in body.select("img[src]"):
             image["src"] = (site / image["src"]).resolve().as_uri()
         label = html.escape(title.get_text(" ", strip=True))
@@ -66,6 +72,8 @@ def build_pdf(site, tagfile, destination, language, revision):
                 f'<nav><h1>{contents}</h1><ul>{"".join(toc)}</ul></nav>'
                 + "".join(bodies) + '</body></html>')
     soup = BeautifulSoup(document, "html.parser")
+    if soup.select('iframe, object') or len(soup.select('img[src]')) != figure_count:
+        raise ValueError("PDF conversion dropped a Doxygen figure")
     identifiers = [node["id"] for node in soup.select("[id]")]
     if len(identifiers) != len(set(identifiers)):
         raise ValueError("Duplicate PDF anchors")
@@ -101,4 +109,4 @@ def build_pdf(site, tagfile, destination, language, revision):
                 raise ValueError(f"PDF text exceeds page width: {word.text}")
     info = subprocess.check_output(["pdfinfo", str(destination)], text=True)
     count = int(re.search(r"^Pages:\s+(\d+)", info, re.M)[1])
-    return {"file": destination.name, "pages": count, "public_functions": len(public_functions())}
+    return {"file": destination.name, "pages": count, "public_functions": len(public_functions()), "figures": figure_count}

@@ -56,6 +56,8 @@ CONTROL_STATUS resetRampF32(f32RampState* pstState);
  * @param[in] f32Target Finite target value in application-defined units.
  * @param[out] pf32Output Output, separate from state storage; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR on overflow.
+ * @details
+ * @image html ramp.svg "stepRampF32"
  */
 CONTROL_STATUS stepRampF32(f32RampState* pstState, float f32Target, float* pf32Output);
 
@@ -106,6 +108,8 @@ CONTROL_STATUS resetRampF64(f64RampState* pstState);
  * @param[in] f64Target Finite target value in application-defined units.
  * @param[out] pf64Output Output, separate from state storage; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR on overflow.
+ * @details
+ * @image html ramp.svg "stepRampF64"
  */
 CONTROL_STATUS stepRampF64(f64RampState* pstState, double f64Target, double* pf64Output);
 

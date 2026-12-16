@@ -119,6 +119,16 @@ class DeliveryTests(unittest.TestCase):
             (root / "api.html").write_text('<h1 id="entry">API</h1>')
             module.check_links(root)
 
+    def test_object_embedded_svg_requires_an_asset(self):
+        module = load_tool("build_docs")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text('<object data="pid.svg" type="image/svg+xml"></object>')
+            with self.assertRaises(ValueError):
+                module.check_links(root)
+            (root / "pid.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+            module.check_links(root)
+
     def test_cmake_cache_accepts_explicit_compiler_type(self):
         module = load_tool("collect_results")
         for kind in ("FILEPATH", "STRING", "UNINITIALIZED"):

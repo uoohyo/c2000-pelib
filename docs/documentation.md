@@ -87,7 +87,8 @@ Doxygen's interface; the catalog translates the API prose separately.
 
 Inputs are public headers, language-specific introductions and diagram guides, and
 generated verification results. Source browsing, private/static implementation extraction,
-include graphs, TODO/test-history lists and LaTeX/XML output are disabled. Search,
+TODO/test-history lists and LaTeX/XML output are disabled. Header include graphs and
+structure collaboration graphs are generated directly on their API reference pages. Search,
 file/type navigation and complete public contracts remain available.
 
 References: [Doxygen configuration](https://www.doxygen.nl/manual/config.html),
@@ -104,7 +105,8 @@ matches. Header/type references connect diagrams to the public API contracts.
 
 `tools/build_pdf.py` reuses the rendered Doxygen content. It includes the introduction,
 control blocks, relationships, verification tables, public files and structures.
-Navigation chrome and repeated declaration tables are omitted. PDF bookmarks and
+Navigation chrome and repeated declaration tables are omitted. Native Doxygen SVG
+objects and relationship frames are retained as embedded PDF images. PDF bookmarks and
 internal links connect the remaining content; Noto CJK fonts provide Korean text.
 PDF generation checks the revision, every public function and translated chapter
 text using `pdftotext`. `manifest.json` records PDF filenames/page counts and the
@@ -116,3 +118,20 @@ is maintained against the implementation; source-derived relationships are rebui
 automatically. This documentation does not introduce new numerical algorithms.
 
 Rendering reference: [WeasyPrint PDF and SVG support](https://doc.courtbouillon.org/weasyprint/stable/api_reference.html).
+
+## Diagrams inside API references
+
+Execution functions carry `@image html` commands in their public Doxygen comments.
+`IMAGE_PATH` points to the generated SVGs, so each block appears in that function's
+full documentation in both languages. The caption identifies the function. The
+separate guide pages provide an overview; they are not required to see API diagrams.
+
+Doxygen's `COLLABORATION_GRAPH` displays member-type relationships directly on
+structure pages, including configurations and nested states. `INCLUDE_GRAPH` displays
+header dependencies on file pages. Graph depth and size are bounded to keep diagrams
+readable; following a type link opens its own relationships. These graphs describe
+C composition and dependencies, with no inheritance in this library.
+
+Delivery validates image placement within each function's documentation, expected
+state relationship graphs, image assets and retention during PDF conversion. The
+manifest records inline API diagram coverage independently of the overview inventory.

@@ -44,3 +44,5 @@ interrupt timing, peripheral behavior or power-stage protection.
 [Source and integration examples](https://github.com/uoohyo/c2000-pelib)
 
 See @ref control_blocks for signal-flow diagrams and @ref code_relationships for C state ownership and dependencies. [Download PDF](../pelib-en.pdf).
+
+Control blocks appear in the execution functions' detailed descriptions. Structure pages show Doxygen member relationship diagrams; file pages show header dependencies.

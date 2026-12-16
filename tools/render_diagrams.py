@@ -61,3 +61,51 @@ def render_diagrams(output, root=ROOT):
         if ET.parse(path).getroot().tag != "{http://www.w3.org/2000/svg}svg":
             raise ValueError(f"Invalid SVG: {path}")
     return sorted(diagrams)
+
+
+def inline_images(root=ROOT):
+    images = {}
+    for header in (root / "include/pelib").glob("*.h"):
+        for comment in re.findall(r"/\*!.*?\*/", header.read_text(), re.S):
+            function = re.search(r"@fn\s+(\w+)", comment)
+            image = re.search(r"@image html (\w+\.svg)", comment)
+            if function and image:
+                images[function[1]] = image[1]
+    return images
+
+
+def validate_inline_diagrams(site, tagfile, root=ROOT):
+    """Require images inside the corresponding API contracts, not just elsewhere on the page."""
+    from bs4 import BeautifulSoup
+
+    compounds = ET.parse(tagfile).getroot().findall("compound")
+    functions = {member.findtext("name"): member
+                 for compound in compounds for member in compound.findall("member[@kind='function']")}
+    expected = inline_images(root)
+    pages = {}
+
+    def page(filename):
+        if filename not in pages:
+            pages[filename] = BeautifulSoup((site / filename).read_text(), "html.parser")
+        return pages[filename]
+
+    for name, image in expected.items():
+        member = functions[name]
+        anchor = page(member.findtext("anchorfile")).find(id=member.findtext("anchor"))
+        contract = anchor.find_next("div", class_="memitem").select_one(".memdoc") if anchor else None
+        if contract is None or not contract.select(f'img[src="{image}"], object[data="{image}"]'):
+            raise ValueError(f"Missing inline control block in {name}")
+        if not (site / image).is_file():
+            raise ValueError(f"Missing inline image asset: {image}")
+    owned = {owner for header in (root / "include/pelib").glob("*.h")
+             for owner, _, _ in owned_states(header.read_text())}
+    owned |= {name.replace("f32", "f64", 1) for name in owned}
+    filenames = {item.findtext("name"): item.findtext("filename") for item in compounds}
+    for name in owned:
+        if not page(filenames[name]).select('.dyncontent iframe[src$="__coll__graph.svg"]'):
+            raise ValueError(f"Missing Doxygen collaboration graph: {name}")
+    include_graphs = sum(bool(page(item.findtext("filename")).select(
+        '.dyncontent iframe[src$="__incl.svg"]')) for item in compounds if item.get("kind") == "file")
+    if not expected or not owned or not include_graphs:
+        raise ValueError("Inline API diagrams are incomplete")
+    return {"functions": len(expected), "state_relationships": len(owned), "header_dependencies": include_graphs}

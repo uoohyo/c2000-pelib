@@ -58,6 +58,8 @@ CONTROL_STATUS resetPiF32(f32PiState* pstState);
  * @param[in] f32Error Finite error value in application-defined units.
  * @param[out] pf32Output Output, separate from state storage; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR on overflow.
+ * @details
+ * @image html pi.svg "stepPiF32"
  */
 CONTROL_STATUS stepPiF32(f32PiState* pstState, float f32Error, float* pf32Output);
 
@@ -122,6 +124,8 @@ typedef struct
  * @param[in] f32Error Finite error in application-defined units.
  * @param[out] pf32Output Separate result storage, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid_terms.svg "computePTermF32"
  */
 CONTROL_STATUS computePTermF32(const f32PTermConfig* pstConfig, float f32Error, float* pf32Output);
 
@@ -158,6 +162,8 @@ CONTROL_STATUS seedITermF32(f32ITermState* pstState, float f32Integral);
  * @param[in] f32Error Finite error.
  * @param[out] pf32Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid_terms.svg "stepITermF32"
  */
 CONTROL_STATUS stepITermF32(f32ITermState* pstState, float f32Error, float* pf32Output);
 
@@ -194,6 +200,8 @@ CONTROL_STATUS seedDTermF32(f32DTermState* pstState, float f32PreviousInput);
  * @param[in] f32Input Finite derivative input, such as error or negative measurement.
  * @param[out] pf32Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid_terms.svg "stepDTermF32"
  */
 CONTROL_STATUS stepDTermF32(f32DTermState* pstState, float f32Input, float* pf32Output);
 
@@ -264,6 +272,8 @@ CONTROL_STATUS resetPCtrlF32(f32PCtrlState* pstState);
  * @param[in] f32Correction Finite additive correction before final limiting.
  * @param[out] pf32Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPCtrlF32"
  */
 CONTROL_STATUS stepPCtrlF32(f32PCtrlState* pstState, float f32Error, float f32Gain,
                             float f32Correction, float* pf32Output);
@@ -339,6 +349,8 @@ CONTROL_STATUS seedPiCtrlF32(f32PiCtrlState* pstState, float f32Integral);
  * @param[in] f32Correction Finite additive correction before final limiting.
  * @param[out] pf32Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPiCtrlF32"
  */
 CONTROL_STATUS stepPiCtrlF32(f32PiCtrlState* pstState, float f32Error, float f32Gain,
                              float f32Correction, float* pf32Output);
@@ -401,6 +413,8 @@ CONTROL_STATUS seedPdCtrlF32(f32PdCtrlState* pstState, float f32DerivativeInput)
  * @param[in] f32Correction Finite additive correction before final limiting.
  * @param[out] pf32Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPdCtrlF32"
  */
 CONTROL_STATUS stepPdCtrlF32(f32PdCtrlState* pstState, float f32Error, float f32DerivativeInput,
                              float f32Gain, float f32Correction, float* pf32Output);
@@ -468,6 +482,8 @@ CONTROL_STATUS seedPidCtrlF32(f32PidCtrlState* pstState, float f32Integral,
  * @param[in] f32Correction Finite additive correction before final limiting.
  * @param[out] pf32Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPidCtrlF32"
  */
 CONTROL_STATUS stepPidCtrlF32(f32PidCtrlState* pstState, float f32Error, float f32DerivativeInput,
                               float f32Gain, float f32Correction, float* pf32Output);
@@ -521,6 +537,8 @@ CONTROL_STATUS resetPiF64(f64PiState* pstState);
  * @param[in] f64Error Finite error value in application-defined units.
  * @param[out] pf64Output Output, separate from state storage; preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT, or CONTROL_NUMERIC_ERROR on overflow.
+ * @details
+ * @image html pi.svg "stepPiF64"
  */
 CONTROL_STATUS stepPiF64(f64PiState* pstState, double f64Error, double* pf64Output);
 
@@ -585,6 +603,8 @@ typedef struct
  * @param[in] f64Error Finite error in application-defined units.
  * @param[out] pf64Output Separate result storage, preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid_terms.svg "computePTermF64"
  */
 CONTROL_STATUS computePTermF64(const f64PTermConfig* pstConfig, double f64Error,
                                double* pf64Output);
@@ -622,6 +642,8 @@ CONTROL_STATUS seedITermF64(f64ITermState* pstState, double f64Integral);
  * @param[in] f64Error Finite error.
  * @param[out] pf64Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid_terms.svg "stepITermF64"
  */
 CONTROL_STATUS stepITermF64(f64ITermState* pstState, double f64Error, double* pf64Output);
 
@@ -658,6 +680,8 @@ CONTROL_STATUS seedDTermF64(f64DTermState* pstState, double f64PreviousInput);
  * @param[in] f64Input Finite derivative input, such as error or negative measurement.
  * @param[out] pf64Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid_terms.svg "stepDTermF64"
  */
 CONTROL_STATUS stepDTermF64(f64DTermState* pstState, double f64Input, double* pf64Output);
 
@@ -717,6 +741,8 @@ CONTROL_STATUS resetPCtrlF64(f64PCtrlState* pstState);
  * @param[in] f64Correction Finite additive correction before final limiting.
  * @param[out] pf64Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPCtrlF64"
  */
 CONTROL_STATUS stepPCtrlF64(f64PCtrlState* pstState, double f64Error, double f64Gain,
                             double f64Correction, double* pf64Output);
@@ -792,6 +818,8 @@ CONTROL_STATUS seedPiCtrlF64(f64PiCtrlState* pstState, double f64Integral);
  * @param[in] f64Correction Finite additive correction before final limiting.
  * @param[out] pf64Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPiCtrlF64"
  */
 CONTROL_STATUS stepPiCtrlF64(f64PiCtrlState* pstState, double f64Error, double f64Gain,
                              double f64Correction, double* pf64Output);
@@ -854,6 +882,8 @@ CONTROL_STATUS seedPdCtrlF64(f64PdCtrlState* pstState, double f64DerivativeInput
  * @param[in] f64Correction Finite additive correction before final limiting.
  * @param[out] pf64Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPdCtrlF64"
  */
 CONTROL_STATUS stepPdCtrlF64(f64PdCtrlState* pstState, double f64Error, double f64DerivativeInput,
                              double f64Gain, double f64Correction, double* pf64Output);
@@ -921,6 +951,8 @@ CONTROL_STATUS seedPidCtrlF64(f64PidCtrlState* pstState, double f64Integral,
  * @param[in] f64Correction Finite additive correction before final limiting.
  * @param[out] pf64Output Separate result storage; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pid.svg "stepPidCtrlF64"
  */
 CONTROL_STATUS stepPidCtrlF64(f64PidCtrlState* pstState, double f64Error, double f64DerivativeInput,
                               double f64Gain, double f64Correction, double* pf64Output);

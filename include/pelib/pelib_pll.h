@@ -73,6 +73,8 @@ CONTROL_STATUS resetPllF32(f32PllState* pstState);
  * positive gains.
  * @param[out] pstOutput Separate next-sample result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pll.svg "stepPllF32"
  */
 CONTROL_STATUS stepPllF32(f32PllState* pstState, float f32DetectorError, f32PllOutput* pstOutput);
 
@@ -167,6 +169,8 @@ CONTROL_STATUS resetSrfPllF32(f32SrfPllState* pstState);
  * @param[in] pstInput Finite stationary input in consistent application units.
  * @param[out] pstOutput Separate result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html srf_sogi_pll.svg "stepSrfPllF32"
  */
 CONTROL_STATUS stepSrfPllF32(f32SrfPllState* pstState, const f32Stationary* pstInput,
                              f32SrfPllOutput* pstOutput);
@@ -197,6 +201,8 @@ CONTROL_STATUS resetSogiPllF32(f32SogiPllState* pstState);
  * peak.
  * @param[out] pstOutput Separate result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html srf_sogi_pll.svg "stepSogiPllF32"
  */
 CONTROL_STATUS stepSogiPllF32(f32SogiPllState* pstState, float f32Input,
                               f32SogiPllOutput* pstOutput);
@@ -262,6 +268,8 @@ CONTROL_STATUS resetDsrfPllF32(f32DsrfPllState* pstState);
  * @param[in] pstInput Finite stationary values in consistent application units.
  * @param[out] pstOutput Separate current frames and next phase; state/output preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html dsrf_pll.svg "stepDsrfPllF32"
  */
 CONTROL_STATUS stepDsrfPllF32(f32DsrfPllState* pstState, const f32Stationary* pstInput,
                               f32DsrfPllOutput* pstOutput);
@@ -329,6 +337,8 @@ CONTROL_STATUS resetPllF64(f64PllState* pstState);
  * positive gains.
  * @param[out] pstOutput Separate next-sample result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html pll.svg "stepPllF64"
  */
 CONTROL_STATUS stepPllF64(f64PllState* pstState, double f64DetectorError, f64PllOutput* pstOutput);
 
@@ -423,6 +433,8 @@ CONTROL_STATUS resetSrfPllF64(f64SrfPllState* pstState);
  * @param[in] pstInput Finite stationary input in consistent application units.
  * @param[out] pstOutput Separate result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html srf_sogi_pll.svg "stepSrfPllF64"
  */
 CONTROL_STATUS stepSrfPllF64(f64SrfPllState* pstState, const f64Stationary* pstInput,
                              f64SrfPllOutput* pstOutput);
@@ -453,6 +465,8 @@ CONTROL_STATUS resetSogiPllF64(f64SogiPllState* pstState);
  * peak.
  * @param[out] pstOutput Separate result; state and output are preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html srf_sogi_pll.svg "stepSogiPllF64"
  */
 CONTROL_STATUS stepSogiPllF64(f64SogiPllState* pstState, double f64Input,
                               f64SogiPllOutput* pstOutput);
@@ -518,6 +532,8 @@ CONTROL_STATUS resetDsrfPllF64(f64DsrfPllState* pstState);
  * @param[in] pstInput Finite stationary values in consistent application units.
  * @param[out] pstOutput Separate current frames and next phase; state/output preserved on failure.
  * @return CONTROL_OK, CONTROL_INVALID_ARGUMENT or CONTROL_NUMERIC_ERROR.
+ * @details
+ * @image html dsrf_pll.svg "stepDsrfPllF64"
  */
 CONTROL_STATUS stepDsrfPllF64(f64DsrfPllState* pstState, const f64Stationary* pstInput,
                               f64DsrfPllOutput* pstOutput);
